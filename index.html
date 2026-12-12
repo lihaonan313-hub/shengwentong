@@ -1,0 +1,1691 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>聲文通試用版｜中文語音轉文字</title>
+<meta name="description" content="把會議、播客、訪談錄音變成能搜索的中文逐字稿。用你自己免費領到的 Deepgram／AssemblyAI／Voyage 額度，不按分鐘收費。" />
+<style>
+  button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]) { min-height: 2.5rem; }
+  body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+</style>
+<style>
+  :root{
+    color-scheme: light dark;
+    --bg:#eef4f1; --surface:#ffffff; --surface2:#f4f8f6; --text:#12201a; --dim:#52685e;
+    --border:#d3e0d9; --accent:#0d9488; --accent-strong:#0b7a6e; --on-accent:#ffffff;
+    --amber:#b45309; --amber-bg:#fef3c7; --danger:#e11d48; --ink:#0b2420; --ink-text:#e9f5f0;
+    --radius:18px; --shadow:0 18px 40px rgba(11,36,32,.14);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0c1210; --surface:#151d1a; --surface2:#1a2420; --text:#e8f0ec; --dim:#9db4a8;
+      --border:#26332e; --accent:#14b8a6; --accent-strong:#2dd4bf; --on-accent:#04211c;
+      --amber:#f5a623; --amber-bg:#2b2110; --danger:#fb7185; --shadow:0 18px 40px rgba(0,0,0,.45);
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} *{animation:none!important;transition:none!important} }
+  html,body{overflow-x:clip}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font-family:"Noto Sans TC","PingFang TC","PingFang SC","Microsoft JhengHei","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+    line-height:1.55;-webkit-font-smoothing:antialiased}
+  .mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+  a{color:var(--accent-strong)}
+  button{font:inherit;cursor:pointer;color:inherit;background:none;border:none}
+  button:disabled{opacity:.55;cursor:not-allowed}
+  input,select,textarea{font:inherit;color:var(--text);background:var(--surface);
+    border:1px solid var(--border);border-radius:12px;padding:.65rem .8rem;width:100%}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 18px}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+  /* top bar */
+  .topbar{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--bg) 88%,transparent);
+    backdrop-filter:blur(10px);border-bottom:1px solid var(--border)}
+  .topbar-in{display:flex;align-items:center;gap:10px;padding:10px 0}
+  .brand{display:flex;align-items:center;gap:9px;font-weight:800;font-size:18px;letter-spacing:.02em;white-space:nowrap}
+  .brand-mark{width:34px;height:34px;border-radius:10px;background:var(--ink);display:flex;align-items:center;justify-content:center;flex:none}
+  .trial-badge{background:var(--amber-bg);color:var(--amber);font-size:11px;font-weight:800;
+    padding:2px 8px;border-radius:999px;white-space:nowrap}
+  .nav{margin-left:auto;display:flex;align-items:center;gap:2px}
+  .nav a{color:var(--dim);text-decoration:none;font-size:14px;font-weight:600;padding:8px 10px;border-radius:10px;white-space:nowrap}
+  .nav a:hover{color:var(--text);background:var(--surface2)}
+  @media (max-width:760px){ .nav a.hide-m{display:none} .nav a{padding:8px 7px;font-size:13px} }
+
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:999px;
+    padding:12px 20px;font-weight:700;font-size:15px;text-decoration:none;border:1px solid transparent;min-height:48px}
+  .btn-primary{background:var(--accent);color:var(--on-accent)}
+  .btn-primary:hover{background:var(--accent-strong)}
+  .btn-ghost{background:var(--surface);border-color:var(--border);color:var(--text)}
+  .btn-ghost:hover{border-color:var(--accent)}
+  .btn-sm{padding:8px 14px;min-height:40px;font-size:14px}
+  .btn-danger-ghost{border:1px solid var(--border);color:var(--danger);background:var(--surface)}
+  .chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);background:var(--surface);
+    border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:700;color:var(--dim)}
+  .chip .dot{width:8px;height:8px;border-radius:50%;background:var(--border);flex:none}
+  .chip.on{color:var(--accent-strong)} .chip.on .dot{background:var(--accent)}
+
+  /* hero */
+  .hero{display:grid;gap:30px;padding:38px 0 34px;align-items:center}
+  @media (min-width:960px){ .hero{grid-template-columns:1.02fr .98fr;padding:56px 0 44px} }
+  .hero h1{font-size:34px;line-height:1.22;margin:16px 0 0;font-weight:800;letter-spacing:.01em}
+  @media (min-width:960px){ .hero h1{font-size:44px} }
+  .hero h1 .hl{color:var(--accent-strong)}
+  .hero-sub{margin:16px 0 0;font-size:16.5px;color:var(--dim);max-width:34em}
+  .hero-ctas{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+  .quota-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:28px;max-width:560px}
+  .quota{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:14px 14px 12px}
+  .quota b{display:block;font-size:22px;color:var(--accent-strong);line-height:1.1}
+  .quota span{font-size:12px;color:var(--dim);line-height:1.4;display:block;margin-top:4px}
+  .fine{font-size:12.5px;color:var(--dim);margin-top:10px}
+
+  /* demo panel */
+  .demo{background:var(--ink);color:var(--ink-text);border-radius:26px;box-shadow:var(--shadow);overflow:hidden}
+  .demo-head{display:flex;align-items:center;gap:10px;padding:18px 20px 0}
+  .demo-tag{background:#f5a623;color:#231600;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;flex:none}
+  .demo-title{font-weight:700;font-size:14.5px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .demo-clock{font-size:12.5px;opacity:.75}
+  .demo-player{display:flex;align-items:center;gap:14px;padding:16px 20px 4px}
+  .play-btn{width:48px;height:48px;border-radius:50%;background:#14b8a6;color:#04211c;flex:none;
+    display:flex;align-items:center;justify-content:center}
+  .wave{flex:1;display:flex;align-items:center;gap:3px;height:38px;min-width:0;overflow:hidden}
+  .wave i{width:3px;border-radius:99px;background:rgba(233,245,240,.28);flex:none}
+  .wave i.on{background:#2dd4bf}
+  .demo-tabs{display:flex;gap:4px;padding:14px 20px 0}
+  .demo-tabs button{padding:9px 14px;border-radius:12px 12px 0 0;font-size:13.5px;font-weight:700;color:rgba(233,245,240,.62);min-height:40px}
+  .demo-tabs button[aria-selected="true"]{background:rgba(255,255,255,.08);color:#5eead4}
+  .demo-body{background:rgba(255,255,255,.08);padding:14px 14px 18px;min-height:252px}
+  .seg-btn{display:block;width:100%;text-align:left;border-radius:16px;padding:10px 12px;color:inherit}
+  .seg-btn.active{background:rgba(45,212,191,.16)}
+  .seg-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .seg-time{font-size:12.5px;font-weight:800;color:#5eead4}
+  .spk{font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:rgba(255,255,255,.1)}
+  .seg-text{display:block;margin-top:5px;font-size:14.5px;line-height:1.65}
+  .demo-note{font-size:12.5px;opacity:.65;padding:8px 12px 0}
+  .demo-summary{padding:6px 12px;font-size:14.5px;line-height:1.7}
+  .demo-summary h3{font-size:13px;margin:16px 0 6px}
+  .demo-summary ul{margin:0;padding:0;list-style:none}
+  .demo-summary li{display:flex;gap:9px;margin-top:6px}
+  .demo-summary li i{width:6px;height:6px;border-radius:50%;background:#2dd4bf;margin-top:10px;flex:none}
+  .srt-box{background:rgba(0,0,0,.38);border-radius:16px;padding:14px;font-size:12.5px;line-height:1.65;
+    white-space:pre-wrap;word-break:break-word;max-height:230px;overflow:auto;margin:0}
+  .demo-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;padding:0 2px}
+  .demo-actions .btn{min-height:40px;padding:8px 15px;font-size:13.5px}
+  .btn-teal{background:#14b8a6;color:#04211c}
+  .btn-outline-light{border:1px solid rgba(233,245,240,.4);color:var(--ink-text)}
+  .status-line{font-size:13.5px;margin-top:10px;min-height:1.2em}
+  .status-line.ok{color:#5eead4} .status-line.err{color:#fda4af}
+
+  section.block{padding:34px 0}
+  section.block h2{font-size:25px;margin:0;font-weight:800}
+  .block-sub{color:var(--dim);margin:10px 0 0;max-width:46em;font-size:15.5px}
+  .grid3{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-top:22px}
+  @media (min-width:860px){ .grid3{grid-template-columns:repeat(3,1fr)} }
+  .grid2{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-top:22px}
+  @media (min-width:700px){ .grid2{grid-template-columns:repeat(2,1fr)} }
+  @media (min-width:1020px){ .grid2{grid-template-columns:repeat(3,1fr)} }
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:22px;padding:22px}
+  .card h3{margin:0;font-size:16.5px}
+  .card p{margin:9px 0 0;font-size:14.5px;color:var(--dim);line-height:1.65}
+  .card .outcome{color:var(--text)}
+  .card .outcome b{color:var(--accent-strong)}
+  .icon-badge{width:42px;height:42px;border-radius:13px;background:var(--surface2);border:1px solid var(--border);
+    display:flex;align-items:center;justify-content:center;margin-bottom:14px;color:var(--accent-strong)}
+  .dark-strip{background:var(--ink);color:var(--ink-text);border-radius:24px;padding:24px;margin-top:16px;
+    display:grid;gap:20px}
+  @media (min-width:860px){ .dark-strip{grid-template-columns:repeat(3,1fr);padding:28px} }
+  .dark-strip h3{margin:0;font-size:15.5px;color:#5eead4}
+  .dark-strip p{margin:8px 0 0;font-size:14.5px;opacity:.88;line-height:1.65}
+
+  /* workspace */
+  .ws{background:var(--surface);border:1px solid var(--border);border-radius:26px;padding:22px;box-shadow:var(--shadow)}
+  @media (max-width:640px){ .ws{padding:18px 15px} }
+  .ws-top{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+  .field{flex:1;min-width:150px}
+  .field label{display:block;font-size:13px;font-weight:700;color:var(--dim);margin-bottom:6px}
+  .key-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+  .tabs{display:flex;gap:6px;margin-top:20px;background:var(--surface2);border:1px solid var(--border);
+    border-radius:999px;padding:5px}
+  .tabs button{flex:1;border-radius:999px;padding:10px 8px;font-weight:700;font-size:14.5px;color:var(--dim);min-height:44px}
+  .tabs button[aria-selected="true"]{background:var(--surface);color:var(--text);box-shadow:0 2px 10px rgba(11,36,32,.12)}
+  .pane{margin-top:20px}
+  .rec-center{text-align:center;padding:8px 0 2px}
+  .rec-btn{width:86px;height:86px;border-radius:50%;background:var(--danger);color:#fff;font-weight:800;font-size:15px;
+    display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+  .rec-btn.recording{animation:pulse 1.6s ease-out infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(225,29,72,.45)}70%{box-shadow:0 0 0 20px rgba(225,29,72,0)}100%{box-shadow:0 0 0 0 rgba(225,29,72,0)}}
+  .rec-time{font-size:30px;font-weight:800;margin-top:14px}
+  .rec-wave{display:flex;justify-content:center;align-items:center;gap:3px;height:36px;margin-top:8px}
+  .rec-wave i{width:4px;border-radius:99px;background:var(--accent);height:5px;transition:height .08s}
+  .title-input{max-width:520px;margin:16px auto 0}
+  .row-btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:16px}
+  audio{width:100%;max-width:520px;margin-top:14px}
+  .drop{border:2px dashed var(--border);border-radius:20px;padding:30px 18px;text-align:center;color:var(--dim)}
+  .drop.over{border-color:var(--accent);background:var(--surface2);color:var(--text)}
+  .drop b{color:var(--text)}
+  .file-line{margin-top:12px;font-size:14.5px}
+  .hint{font-size:13px;color:var(--dim);margin-top:10px;line-height:1.6}
+  .alert{border-radius:16px;padding:14px 16px;font-size:14.5px;margin-top:16px;line-height:1.65}
+  .alert-err{background:color-mix(in srgb,var(--danger) 10%,var(--surface));border:1px solid color-mix(in srgb,var(--danger) 40%,var(--border))}
+  .alert-info{background:var(--surface2);border:1px solid var(--border)}
+  .alert .btn{margin-top:10px}
+  .progress{display:flex;align-items:center;gap:12px;margin-top:16px;font-size:14.5px;font-weight:600}
+  .spinner{width:20px;height:20px;border-radius:50%;border:3px solid var(--border);border-top-color:var(--accent);
+    animation:spin .8s linear infinite;flex:none}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* library */
+  .lib-head{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:30px}
+  .lib-head h3{margin:0;font-size:19px;flex:1}
+  .search-row{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+  .search-row input{flex:1;min-width:200px}
+  .search-results{margin-top:12px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+  .hit{text-align:left;background:var(--surface2);border:1px solid var(--border);border-radius:16px;padding:13px 15px;width:100%}
+  .hit b{font-size:14px} .hit p{margin:5px 0 0;font-size:14px;color:var(--dim);line-height:1.6}
+  .hit .hit-meta{font-size:12px;color:var(--accent-strong);font-weight:700}
+  .lib-list{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-top:16px}
+  .lib-item{display:flex;gap:12px;align-items:center;text-align:left;width:100%;background:var(--surface2);
+    border:1px solid var(--border);border-radius:18px;padding:15px 16px}
+  .lib-item:hover{border-color:var(--accent)}
+  .lib-item .grow{flex:1;min-width:0}
+  .lib-item b{display:block;font-size:15.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .lib-item span{font-size:12.5px;color:var(--dim)}
+  .lib-item p{margin:4px 0 0;font-size:13.5px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .empty{border:1px dashed var(--border);border-radius:18px;padding:26px 18px;text-align:center;color:var(--dim);margin-top:16px;font-size:14.5px;line-height:1.7}
+
+  /* detail */
+  .detail{margin-top:26px;border-top:1px solid var(--border);padding-top:24px}
+  .detail-title-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .detail-title-row h3{margin:0;font-size:20px;flex:1;min-width:200px;word-break:break-word}
+  .detail-meta{font-size:13px;color:var(--dim);margin-top:6px}
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+  .summary-box{background:var(--ink);color:var(--ink-text);border-radius:20px;padding:20px;margin-top:18px}
+  .summary-box h4{margin:0 0 8px;font-size:15px;color:#5eead4}
+  .summary-box p{margin:0;font-size:14.5px;line-height:1.75}
+  .summary-box ul{margin:6px 0 0;padding:0;list-style:none}
+  .summary-box li{display:flex;gap:9px;margin-top:6px;font-size:14.5px;line-height:1.65}
+  .summary-box li i{width:6px;height:6px;border-radius:50%;background:#2dd4bf;margin-top:10px;flex:none}
+  .summary-box .todo-h{color:#f5a623;margin-top:16px}
+  .speaker-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+  .speaker-edit{display:flex;align-items:center;gap:8px;background:var(--surface2);border:1px solid var(--border);
+    border-radius:999px;padding:5px 6px 5px 13px}
+  .speaker-edit input{width:110px;border:none;background:transparent;padding:6px 4px;min-height:36px}
+  .speaker-edit input:focus{outline:2px solid var(--accent)}
+  .segments{margin-top:16px;display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+  .segment{display:block;width:100%;text-align:left;border-radius:16px;padding:11px 13px}
+  .segment:hover{background:var(--surface2)}
+  .segment.flash{background:color-mix(in srgb,var(--accent) 16%,var(--surface))}
+  .segment .seg-time{color:var(--accent-strong)}
+  .segment .spk{background:var(--surface2);border:1px solid var(--border)}
+  .segment textarea{margin-top:8px;min-height:84px;line-height:1.65}
+  .danger-zone{margin-top:22px}
+
+  /* guide / pricing / faq */
+  .steps{list-style:none;margin:22px 0 0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+  .step{display:flex;gap:16px;background:var(--surface);border:1px solid var(--border);border-radius:22px;padding:22px}
+  .step>div{min-width:0;flex:1}
+  .step p,.step h3{overflow-wrap:anywhere}
+  @media (max-width:640px){ .step{gap:12px;padding:18px 15px} .step .quota-tag{white-space:normal;margin-left:0;display:block;margin-top:4px} }
+  .step-num{width:42px;height:42px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;
+    font-weight:800;background:var(--surface2);color:var(--accent-strong);border:1px solid var(--border)}
+  .step-num.done{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+  .step h3{margin:0;font-size:16.5px;display:inline}
+  .step .quota-tag{font-size:12.5px;font-weight:800;color:var(--accent-strong);margin-left:10px;white-space:nowrap}
+  .step .done-tag{font-size:12.5px;font-weight:800;color:var(--accent-strong);margin-left:8px;white-space:nowrap}
+  .step p{margin:8px 0 0;color:var(--dim);font-size:14.5px;line-height:1.7}
+  .step .row-btns{justify-content:flex-start;margin-top:14px}
+  .price-card{display:flex;flex-direction:column}
+  .price-card.highlight{border:2px solid var(--accent)}
+  .price{font-size:36px;font-weight:800;line-height:1;margin-top:14px}
+  .price small{font-size:14px;color:var(--dim);font-weight:600}
+  .price-card ul{list-style:none;margin:16px 0 20px;padding:0;flex:1}
+  .price-card li{display:flex;gap:9px;font-size:14.5px;margin-top:9px;line-height:1.55}
+  .price-card li i{width:6px;height:6px;border-radius:50%;background:var(--accent);margin-top:9px;flex:none}
+  .rec-tag{background:var(--accent);color:var(--on-accent);font-size:11px;font-weight:800;padding:2px 9px;border-radius:999px;margin-left:8px;vertical-align:2px}
+  .privacy-list{list-style:none;margin:16px 0 0;padding:0}
+  .privacy-list li{display:flex;gap:11px;margin-top:13px;font-size:15px;color:var(--dim);line-height:1.7}
+  .privacy-list li b{color:var(--text)}
+  .privacy-list .tick{color:var(--accent-strong);font-weight:800;flex:none}
+  .faq{background:var(--surface);border:1px solid var(--border);border-radius:22px;padding:6px 22px;margin-top:22px}
+  .faq details{border-bottom:1px solid var(--border)}
+  .faq details:last-child{border-bottom:none}
+  .faq summary{cursor:pointer;font-weight:700;font-size:15.5px;padding:16px 0;list-style-position:outside}
+  .faq p{margin:0 0 18px;color:var(--dim);font-size:14.5px;line-height:1.75}
+  .cta-strip{background:var(--ink);color:var(--ink-text);border-radius:24px;padding:26px;margin-top:26px;
+    display:flex;flex-wrap:wrap;gap:18px;align-items:center}
+  .cta-strip h2{font-size:21px}
+  .cta-strip p{margin:8px 0 0;opacity:.88;font-size:14.5px}
+  footer{padding:10px 0 44px;text-align:center;font-size:12.5px;color:var(--dim);line-height:1.8}
+
+  /* modal + toast */
+  .overlay{position:fixed;inset:0;background:rgba(4,18,15,.55);z-index:60;display:flex;align-items:flex-end;justify-content:center}
+  @media (min-width:700px){ .overlay{align-items:center;padding:20px} }
+  .sheet{background:var(--surface);width:100%;max-width:560px;min-width:0;max-height:92vh;overflow:auto;
+    border-radius:26px 26px 0 0;padding:24px 22px calc(24px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  @media (min-width:700px){ .sheet{border-radius:26px} }
+  .sheet-head{display:flex;align-items:flex-start;gap:12px}
+  .sheet-head h2{margin:0;font-size:19px;flex:1}
+  .close-btn{width:40px;height:40px;border-radius:50%;border:1px solid var(--border);flex:none;font-size:16px}
+  .key-field{margin-top:20px}
+  .key-field h3{margin:0;font-size:15.5px}
+  .key-field p{margin:6px 0 10px;font-size:13.5px;color:var(--dim);line-height:1.65;overflow-wrap:anywhere}
+  .key-input-row{display:flex;gap:8px}
+  .key-input-row input{flex:1;min-width:0}
+  .key-msg{font-size:13.5px;margin-top:8px;min-height:1.2em;line-height:1.55}
+  .key-msg.ok{color:var(--accent-strong);font-weight:700}
+  .key-msg.err{color:var(--danger)}
+  .toast{position:fixed;left:50%;transform:translateX(-50%);z-index:80;background:var(--ink);color:var(--ink-text);
+    padding:13px 20px;border-radius:999px;font-size:14.5px;font-weight:600;box-shadow:var(--shadow);
+    bottom:calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));max-width:calc(100vw - 32px);text-align:center}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="3" y="9" width="3" height="6" rx="1.5" fill="#5eead4"/><rect x="8" y="5" width="3" height="14" rx="1.5" fill="#2dd4bf"/><rect x="13" y="8" width="3" height="8" rx="1.5" fill="#f5a623"/><rect x="18" y="11" width="3" height="3" rx="1.5" fill="#e9f5f0"/></svg>
+      </span>
+      聲文通 <span class="trial-badge">試用版</span>
+    </div>
+    <nav class="nav" aria-label="頁面導航">
+      <a href="#workspace">工作台</a>
+      <a href="#guide" class="hide-m">領免費 Key</a>
+      <a href="#pricing" class="hide-m">定價</a>
+      <a href="#faq" class="hide-m">常見問題</a>
+      <button type="button" class="btn btn-ghost btn-sm" id="openSettingsTop">設定 Key</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- Hero -->
+  <section class="hero" aria-label="產品介紹">
+    <div>
+      <span class="chip"><span class="dot" style="background:var(--accent)"></span>BYOK · 用你自己的免費額度，不按分鐘收費</span>
+      <h1>把會議、播客、訪談錄音，<span class="hl">變成能搜索的中文逐字稿</span></h1>
+      <p class="hero-sub">聲文通專為中文內容而做：錄音或上傳後自動分說話人、帶時間戳，整理摘要與待辦，一鍵導出字幕。轉寫用你免費領到的 Deepgram／AssemblyAI 額度，Key 和逐字稿只存在你自己的瀏覽器裡。</p>
+      <div class="hero-ctas">
+        <a class="btn btn-primary" href="#workspace">免費開始轉寫 →</a>
+        <a class="btn btn-ghost" href="#guide">三步領免費 Key</a>
+        <a class="btn" href="#pricing" style="color:var(--accent-strong)">查看定價</a>
+      </div>
+      <div class="quota-row">
+        <div class="quota"><b class="mono">$200</b><span>Deepgram 新帳戶免費額度</span></div>
+        <div class="quota"><b class="mono">$50</b><span>AssemblyAI 新帳戶免費額度</span></div>
+        <div class="quota"><b class="mono">2 億</b><span>Voyage 免費 tokens（語義搜索）</span></div>
+      </div>
+      <p class="fine">免費額度為各平台目前政策，註冊時以官方頁面為準。試用版無需註冊聲文通帳號，點開就能用。</p>
+    </div>
+
+    <!-- Demo -->
+    <div class="demo" aria-label="示例演示">
+      <div class="demo-head">
+        <span class="demo-tag">示例演示</span>
+        <span class="demo-title">播客訪談 · 第 12 集（示例）</span>
+        <span class="demo-clock mono">00:48</span>
+      </div>
+      <div class="demo-player">
+        <button type="button" class="play-btn" id="demoPlay" aria-label="播放示例演示">
+          <svg id="demoPlayIcon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>
+        </button>
+        <div class="wave" id="demoWave" aria-hidden="true"></div>
+        <span class="demo-clock mono" id="demoTime">00:00</span>
+      </div>
+      <div class="demo-tabs" role="tablist" aria-label="示例演示分頁">
+        <button type="button" role="tab" data-demo-tab="transcript" aria-selected="true">逐字稿</button>
+        <button type="button" role="tab" data-demo-tab="summary" aria-selected="false">摘要</button>
+        <button type="button" role="tab" data-demo-tab="export" aria-selected="false">導出預覽</button>
+      </div>
+      <div class="demo-body">
+        <div id="demoPaneTranscript"></div>
+        <div id="demoPaneSummary" hidden>
+          <div class="demo-summary">
+            <p>本集討論創作者整理訪談逐字稿的成本：手打校對一集約三小時，改用自動轉寫後只需修正專有名詞；同一份稿可直接導出 SRT／VTT 字幕，摘要與待辦還能供節目介紹與社群文案取材。</p>
+            <h3 style="color:#5eead4">重點</h3>
+            <ul>
+              <li><i></i>分說話人＋時間戳，校對時間大幅縮短</li>
+              <li><i></i>一份逐字稿同時產出字幕檔，不必外包</li>
+              <li><i></i>摘要與待辦自動整理，方便二次創作</li>
+            </ul>
+            <h3 style="color:#f5a623">待辦事項</h3>
+            <ul>
+              <li><i style="background:#f5a623"></i>把本集 SRT 上傳到視頻平台</li>
+              <li><i style="background:#f5a623"></i>從摘要挑三句話寫社群文案</li>
+            </ul>
+          </div>
+        </div>
+        <div id="demoPaneExport" hidden>
+          <pre class="srt-box mono" id="demoSrt"></pre>
+          <div class="demo-actions">
+            <button type="button" class="btn btn-teal" id="demoDlTxt">下載示例 TXT</button>
+            <button type="button" class="btn btn-outline-light" id="demoDlSrt">下載示例 SRT</button>
+            <button type="button" class="btn btn-outline-light" id="demoCopy">複製全文</button>
+          </div>
+          <p class="status-line" id="demoNotice" role="status"></p>
+          <p class="demo-note" style="padding-left:2px">真實逐字稿還可導出 VTT，說話人可改成真名，錯字可逐段修正。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Workspace -->
+  <section class="block" id="workspace" aria-label="轉寫工作台" style="scroll-margin-top:76px;padding-top:10px">
+    <h2>轉寫工作台</h2>
+    <p class="block-sub">先在「設定 Key」貼上你免費領到的 Key（只需 Deepgram 或 AssemblyAI 其中一把），然後錄音、上傳或貼上文字。逐字稿保存在這台裝置的瀏覽器裡，換裝置不會同步，重要稿件請導出備份。</p>
+
+    <div class="ws" style="margin-top:22px">
+      <div class="ws-top">
+        <div class="field">
+          <label for="engineSel">轉寫引擎</label>
+          <select id="engineSel">
+            <option value="deepgram">Deepgram Nova-3（主力）</option>
+            <option value="assemblyai">AssemblyAI（備援）</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="langSel">語言</label>
+          <select id="langSel">
+            <option value="zh">中文</option>
+            <option value="multi">中英混合</option>
+            <option value="en">英文</option>
+            <option value="auto">自動偵測</option>
+          </select>
+        </div>
+        <button type="button" class="btn btn-ghost" id="openSettingsWs">設定 Key</button>
+      </div>
+      <div class="key-chips" id="keyChips" aria-live="polite"></div>
+
+      <div class="tabs" role="tablist" aria-label="輸入方式">
+        <button type="button" role="tab" data-pane="record" aria-selected="true">錄音</button>
+        <button type="button" role="tab" data-pane="upload" aria-selected="false">上傳檔案</button>
+        <button type="button" role="tab" data-pane="paste" aria-selected="false">貼上文字</button>
+      </div>
+
+      <!-- Record -->
+      <div class="pane" id="paneRecord">
+        <div class="rec-center">
+          <button type="button" class="rec-btn" id="recBtn" aria-label="開始錄音">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <span id="recBtnLabel">錄音</span>
+          </button>
+          <div class="rec-time mono" id="recTime">00:00</div>
+          <div class="rec-wave" id="recWave" aria-hidden="true"></div>
+          <div class="title-input">
+            <label class="sr-only" for="recTitle">錄音標題</label>
+            <input id="recTitle" type="text" placeholder="標題（可留空，自動命名）" />
+          </div>
+          <div id="recPreviewWrap" hidden>
+            <audio id="recPreview" controls></audio>
+          </div>
+          <div class="row-btns">
+            <button type="button" class="btn btn-primary" id="recTranscribe" disabled>轉成逐字稿</button>
+            <button type="button" class="btn btn-ghost" id="recReset" hidden>重錄</button>
+          </div>
+          <p class="hint">錄音需要瀏覽器麥克風權限。建議靠近說話者、減少背景噪音，準確率會明顯更好。</p>
+        </div>
+      </div>
+
+      <!-- Upload -->
+      <div class="pane" id="paneUpload" hidden>
+        <div class="drop" id="dropZone">
+          <p style="margin:0"><b>把音訊或視頻檔案拖到這裡</b>，或</p>
+          <div class="row-btns" style="margin-top:14px">
+            <label class="btn btn-primary" for="fileInput" style="cursor:pointer">選擇檔案</label>
+          </div>
+          <input id="fileInput" type="file" accept="audio/*,video/*,.mp3,.m4a,.wav,.webm,.mp4,.mov,.ogg,.flac" class="sr-only" />
+          <p class="hint" style="margin-bottom:0">支援 mp3／m4a／wav／webm／mp4 等常見格式，單檔上限 100MB。檔案由你的瀏覽器直接傳給所選引擎的官方 API。</p>
+        </div>
+        <p class="file-line" id="fileLine" hidden></p>
+        <div class="title-input" style="margin-left:0">
+          <label class="sr-only" for="upTitle">檔案標題</label>
+          <input id="upTitle" type="text" placeholder="標題（可留空，用檔名）" />
+        </div>
+        <div class="row-btns" style="justify-content:flex-start">
+          <button type="button" class="btn btn-primary" id="upTranscribe" disabled>轉成逐字稿</button>
+        </div>
+      </div>
+
+      <!-- Paste -->
+      <div class="pane" id="panePaste" hidden>
+        <label class="sr-only" for="pasteTitle">文字標題</label>
+        <input id="pasteTitle" type="text" placeholder="標題（可留空）" />
+        <label class="sr-only" for="pasteText">貼上逐字稿文字</label>
+        <textarea id="pasteText" rows="7" placeholder="貼上已有的逐字稿或會議記錄文字，存進逐字稿庫後可搜索、整理摘要、導出字幕。每段之間空一行。" style="margin-top:10px;line-height:1.7"></textarea>
+        <div class="row-btns" style="justify-content:flex-start">
+          <button type="button" class="btn btn-primary" id="pasteSave">存進逐字稿庫</button>
+        </div>
+        <p class="hint">貼上的文字沒有時間戳，導出的字幕時間會從 0 開始估算；需要精準字幕請用錄音或上傳轉寫。</p>
+      </div>
+
+      <div class="progress" id="workProgress" hidden><span class="spinner" aria-hidden="true"></span><span id="workProgressText">處理中…</span></div>
+      <div class="alert alert-err" id="workError" hidden role="alert"></div>
+
+      <!-- Library -->
+      <div class="lib-head">
+        <h3>我的逐字稿庫</h3>
+        <span class="chip" id="libCount">0 篇</span>
+      </div>
+      <div class="search-row">
+        <label class="sr-only" for="searchInput">搜索逐字稿</label>
+        <input id="searchInput" type="search" placeholder="搜索逐字稿內容，例如：預算、交付日期…" />
+        <button type="button" class="btn btn-ghost" id="searchBtn">搜索</button>
+        <button type="button" class="btn btn-ghost" id="semanticBtn">語義搜索</button>
+      </div>
+      <p class="hint" id="searchHint">關鍵詞搜索在本機進行；貼上 Voyage Key 後可用「語義搜索」，用意思找段落（例如「上次聊到預算的部分」）。</p>
+      <div class="search-results" id="searchResults"></div>
+      <div id="libList"></div>
+
+      <!-- Detail -->
+      <div class="detail" id="detail" hidden></div>
+    </div>
+  </section>
+
+  <!-- Audience -->
+  <section class="block" aria-label="適用人群">
+    <h2>誰最需要它</h2>
+    <div class="grid3">
+      <article class="card">
+        <div class="icon-badge" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></div>
+        <h3>會議與訪談記錄</h3>
+        <p>開完會沒人整理，決議和待辦散在錄音裡。</p>
+        <p class="outcome"><b>→</b> 分說話人逐字稿＋待辦整理，會後幾分鐘就能發出會議記錄。</p>
+      </article>
+      <article class="card">
+        <div class="icon-badge" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="2.4"/><path d="M7.5 7.5a6.4 6.4 0 0 0 0 9M16.5 7.5a6.4 6.4 0 0 1 0 9M4.8 4.8a10.2 10.2 0 0 0 0 14.4M19.2 4.8a10.2 10.2 0 0 1 0 14.4"/></svg></div>
+        <h3>播客與視頻創作者</h3>
+        <p>一集節目手打逐字稿、再外包字幕，時間全耗在後製。</p>
+        <p class="outcome"><b>→</b> 同一份稿導出 TXT／SRT／VTT，摘要直接變節目介紹與文案素材。</p>
+      </article>
+      <article class="card">
+        <div class="icon-badge" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 2.5 8.5 12 13l9.5-4.5z"/><path d="M6 10.8V16c0 1.7 2.7 3 6 3s6-1.3 6-3v-5.2M21.5 8.5V15"/></svg></div>
+        <h3>課程、採訪與研究</h3>
+        <p>錄音越積越多，想找某句話只能從頭重聽。</p>
+        <p class="outcome"><b>→</b> 逐字稿庫語義搜索，用意思找段落，點時間戳跳回原音。</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- Features -->
+  <section class="block" aria-label="功能賣點" style="padding-top:6px">
+    <h2>一份錄音，全部產出</h2>
+    <p class="block-sub">不用在轉寫網站、字幕工具、筆記軟體之間來回搬運：逐字稿、摘要、待辦、字幕、搜索都在同一個逐字稿庫裡。</p>
+    <div class="grid2">
+      <article class="card"><h3>分說話人＋時間戳</h3><p>誰在什麼時候說了什麼一目了然；說話人可改成真名，點段落跳播原音核對（本次開啟期間）。</p></article>
+      <article class="card"><h3>雙引擎互為備援</h3><p>Deepgram Nova-3 主力轉寫，AssemblyAI 備援；一家額度用完或出問題，換一家繼續。</p></article>
+      <article class="card"><h3>摘要與待辦整理</h3><p>一鍵抽出重點句與明確提到的待辦事項，只整理原文有的內容，不捏造。</p></article>
+      <article class="card"><h3>語義搜索知識庫</h3><p>貼上 Voyage Key 後，用意思搜索所有錄音：「上次聊到預算的部分」也能找到。</p></article>
+      <article class="card"><h3>字幕一鍵導出</h3><p>TXT 全文、SRT、VTT 三種格式，播客、視頻、課程字幕直接能用。</p></article>
+      <article class="card"><h3>不按分鐘收費</h3><p>用你自己領到的免費 API 額度轉寫，工具不抽轉寫費，成本自己掌控。</p></article>
+    </div>
+    <div class="dark-strip">
+      <div><h3>1 · 你領免費額度</h3><p>Deepgram、AssemblyAI、Voyage 都有大額免費額度，註冊幾分鐘，Key 歸你自己。</p></div>
+      <div><h3>2 · 工具負責體驗</h3><p>錄音、上傳、分說話人、摘要、字幕、搜索——把官方 API 包成好用的產品。</p></div>
+      <div><h3>3 · 不按分鐘抽成</h3><p>賣家不承擔 API 成本，所以能賣斷／低價訂閱；你的額度用多少、花多少，自己看得見。</p></div>
+    </div>
+  </section>
+
+  <!-- Guide -->
+  <section class="block" id="guide" aria-label="新手引導" style="scroll-margin-top:76px;padding-top:6px">
+    <h2>新手三步：領免費 Key 開始轉寫</h2>
+    <p class="block-sub">只需要先領 Deepgram 一把就能開始；AssemblyAI 與 Voyage 是備援與語義搜索，可之後再補。全程不用把 Key 發給任何人。</p>
+    <ol class="steps">
+      <li class="step">
+        <span class="step-num" id="stepNum1">1</span>
+        <div>
+          <h3>領 Deepgram 免費額度（主力轉寫）</h3><span class="quota-tag mono">新帳戶 $200 免費額度</span><span class="done-tag" id="stepDone1" hidden>✓ 已設定</span>
+          <p>到 Deepgram Console 註冊，登入後選你的 Project → Settings → API Keys → Create a New API Key（Member 權限即可），複製只顯示一次的 Key。</p>
+          <div class="row-btns">
+            <a class="btn btn-ghost btn-sm" href="https://console.deepgram.com/" target="_blank" rel="noreferrer">前往 Deepgram Console 註冊 ↗</a>
+          </div>
+        </div>
+      </li>
+      <li class="step">
+        <span class="step-num" id="stepNum2">2</span>
+        <div>
+          <h3>領 AssemblyAI 與 Voyage（備援＋搜索）</h3><span class="quota-tag mono">AssemblyAI $50 · Voyage 2 億 tokens</span><span class="done-tag" id="stepDone2" hidden>✓ 已設定</span>
+          <p>AssemblyAI 註冊後在 Dashboard 的 API Keys 區複製 Key，作備援引擎；Voyage 註冊後在 Dashboard 建立 API Key，開啟語義搜索。兩把都可以之後再補。</p>
+          <div class="row-btns">
+            <a class="btn btn-ghost btn-sm" href="https://www.assemblyai.com/dashboard/signup" target="_blank" rel="noreferrer">前往 AssemblyAI 註冊 ↗</a>
+            <a class="btn btn-ghost btn-sm" href="https://dash.voyageai.com/" target="_blank" rel="noreferrer">前往 Voyage Dashboard ↗</a>
+          </div>
+        </div>
+      </li>
+      <li class="step">
+        <span class="step-num" id="stepNum3">3</span>
+        <div>
+          <h3>貼回工具，驗證後開始轉寫</h3><span class="quota-tag mono">約 1 分鐘</span><span class="done-tag" id="stepDone3" hidden>✓ 已可開始轉寫</span>
+          <p>點下方按鈕打開設定，貼上 Key 並按「保存並驗證」。驗證通過後到工作台錄音或上傳檔案，第一篇逐字稿幾分鐘就好。</p>
+          <div class="row-btns">
+            <button type="button" class="btn btn-primary btn-sm" id="openSettingsGuide">貼上 Key 並驗證</button>
+            <a class="btn btn-ghost btn-sm" href="#workspace">去工作台轉寫</a>
+          </div>
+        </div>
+      </li>
+    </ol>
+  </section>
+
+  <!-- Pricing -->
+  <section class="block" id="pricing" aria-label="定價" style="scroll-margin-top:76px;padding-top:6px">
+    <h2>定價</h2>
+    <p class="block-sub">試用版免費使用全部轉寫功能。付費通道即將開通；所有方案都不含 API 額度，你用自己的免費 Key 轉寫。</p>
+    <div class="grid3">
+      <article class="card price-card">
+        <h3>免費體驗版</h3>
+        <p class="price mono">¥0</p>
+        <p>現在就能用，先把流程跑通</p>
+        <ul>
+          <li><i></i>BYOK 雙引擎轉寫（用你自己的免費額度）</li>
+          <li><i></i>分說話人、時間戳、回放核對</li>
+          <li><i></i>摘要、重點與待辦整理</li>
+          <li><i></i>TXT／SRT／VTT 導出</li>
+          <li><i></i>關鍵詞搜索逐字稿庫</li>
+        </ul>
+        <a class="btn btn-ghost" href="#workspace">免費開始</a>
+      </article>
+      <article class="card price-card highlight">
+        <h3>專業版<span class="rec-tag">推薦</span></h3>
+        <p class="price mono">¥49<small> /月</small></p>
+        <p>給每週都要出稿的創作者與團隊</p>
+        <ul>
+          <li><i></i>免費版全部功能</li>
+          <li><i></i>語義搜索知識庫（Voyage）</li>
+          <li><i></i>批量轉寫與優先支援（規劃中）</li>
+          <li><i></i>團隊共享逐字稿庫（規劃中）</li>
+        </ul>
+        <button type="button" class="btn btn-primary" data-plan="專業版 ¥49/月">聯繫作者購買</button>
+      </article>
+      <article class="card price-card">
+        <h3>終身版</h3>
+        <p class="price mono">¥199<small> 一次買斷</small></p>
+        <p>付一次，長期用，不想被訂閱綁住</p>
+        <ul>
+          <li><i></i>專業版全部功能</li>
+          <li><i></i>後續功能更新（規劃中）</li>
+          <li><i></i>不含 API 額度：繼續用你自己的免費 Key</li>
+          <li><i></i>適合長期做節目、課程與訪談的人</li>
+        </ul>
+        <button type="button" class="btn btn-ghost" data-plan="終身版 ¥199">聯繫作者購買</button>
+      </article>
+    </div>
+    <p class="hint" style="margin-top:16px">標「規劃中」的功能尚未上線，購買前請向作者確認交付範圍與時間。</p>
+  </section>
+
+  <!-- Privacy -->
+  <section class="block" aria-label="隱私說明" style="padding-top:6px">
+    <div class="card" style="padding:26px">
+      <h2 style="font-size:21px">隱私說明</h2>
+      <ul class="privacy-list">
+        <li><span class="tick">✓</span><span><b>Key 只存在你這台裝置的瀏覽器裡</b>，不經過聲文通的任何伺服器（試用版沒有伺服器）；換裝置重新貼一次即可。不要把 Key 發到聊天或截圖裡。</span></li>
+        <li><span class="tick">✓</span><span>轉寫時，你的瀏覽器<b>直接把音訊傳給你選擇的那家官方服務</b>（Deepgram 或 AssemblyAI）處理；語義搜索時，逐字稿片段傳給 Voyage 生成向量。</span></li>
+        <li><span class="tick">✓</span><span><b>逐字稿保存在這台裝置的瀏覽器</b>，不會跨裝置同步；清除瀏覽器資料會一併刪掉，請把重要稿件導出 TXT／SRT 備份。原始錄音只在本次開啟期間可回放，重新整理後不再保留。</span></li>
+        <li><span class="tick">✓</span><span>各平台對音訊與文字的保存政策以其官方條款為準；敏感會議請先確認你所在組織的合規要求。</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="block" id="faq" aria-label="常見問題" style="scroll-margin-top:76px;padding-top:6px">
+    <h2>常見問題</h2>
+    <div class="faq">
+      <details>
+        <summary>試用版和正式版有什麼區別？</summary>
+        <p>試用版點開連結就能用，不用註冊；Key 與逐字稿存在你自己裝置的瀏覽器裡，不跨裝置同步。轉寫、示例演示、領 Key 引導、導出與搜索功能都在。重要逐字稿記得導出備份。</p>
+      </details>
+      <details>
+        <summary>買斷或訂閱包含轉寫額度嗎？</summary>
+        <p>不包含，這正是它便宜的原因：你用自己免費領到的 Deepgram／AssemblyAI／Voyage 額度，賣家不承擔 API 成本，所以工具本身可以賣得很便宜。額度用完後，你可以到官方按量付費，或切換到另一家備援引擎。</p>
+      </details>
+      <details>
+        <summary>領免費額度需要綁卡嗎？</summary>
+        <p>Deepgram 與 AssemblyAI 的新帳戶免費額度目前不需綁卡即可開始，Voyage 每帳戶前 2 億 tokens 免費；各平台政策可能調整，註冊時以官方頁面顯示為準。不要在任何聊天或截圖裡分享你的 Key。</p>
+      </details>
+      <details>
+        <summary>中英混合、方言口音能轉嗎？</summary>
+        <p>工作台可選中文、中英混合、英文或自動偵測。口音、背景噪音與多人搶話都會影響準確率，建議錄音時靠近說話者；轉完可逐段修正錯字、把說話人改成真名。</p>
+      </details>
+      <details>
+        <summary>檔案大小與格式有什麼限制？</summary>
+        <p>單檔上限 100MB，支援 mp3／m4a／wav／webm／mp4 等常見音訊與視頻格式。更長的錄音建議先裁剪分段再上傳，轉寫也更快。</p>
+      </details>
+      <details>
+        <summary>我的錄音和 Key 會被誰看到？</summary>
+        <p>Key 只存在你這台裝置的瀏覽器裡；轉寫時音訊由你的瀏覽器直接傳給你選擇的那家官方服務。逐字稿保存在本機瀏覽器，可隨時刪除。詳見上方隱私說明。</p>
+      </details>
+    </div>
+
+    <div class="cta-strip">
+      <div style="flex:1;min-width:240px">
+        <h2>先免費轉一篇，看看效果</h2>
+        <p>領一把 Deepgram Key，錄一段會議或訪談，幾分鐘後你就有分說話人逐字稿、摘要和字幕。</p>
+      </div>
+      <a class="btn btn-teal" href="#workspace">進入工作台 →</a>
+    </div>
+  </section>
+
+  <footer>
+    聲文通試用版 · Deepgram／AssemblyAI／Voyage 免費額度以各官方平台當下政策為準<br />
+    逐字稿與 Key 只存在你的瀏覽器，重要稿件請導出備份
+  </footer>
+</main>
+
+<!-- Settings modal -->
+<div class="overlay" id="settingsOverlay" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="設定 API Key">
+    <div class="sheet-head">
+      <h2>設定 API Key</h2>
+      <button type="button" class="close-btn" id="closeSettings" aria-label="關閉設定">✕</button>
+    </div>
+    <p class="hint" style="margin-top:8px">用你自己領到的免費額度轉寫。Key 只存在這台裝置的瀏覽器裡，轉寫時由瀏覽器直接傳給對應官方服務。不要把 Key 發到聊天或截圖裡。</p>
+
+    <div class="key-field">
+      <h3>Deepgram Key <span class="quota-tag mono" style="font-size:12px;color:var(--accent-strong);font-weight:800">主力轉寫 · $200 免費額度</span></h3>
+      <p>console.deepgram.com → Project → Settings → API Keys 建立。<a href="https://console.deepgram.com/" target="_blank" rel="noreferrer">前往註冊 ↗</a></p>
+      <div class="key-input-row">
+        <input id="keyDeepgram" type="password" autocomplete="off" placeholder="貼上 Deepgram API Key" aria-label="Deepgram API Key" />
+        <button type="button" class="btn btn-ghost btn-sm" data-toggle-key="keyDeepgram">顯示</button>
+      </div>
+      <p class="key-msg" id="msgDeepgram" role="status"></p>
+    </div>
+
+    <div class="key-field">
+      <h3>AssemblyAI Key <span style="font-size:12px;color:var(--accent-strong);font-weight:800">備援轉寫 · $50 免費額度</span></h3>
+      <p>註冊後在 Dashboard 的 API Keys 區複製。<a href="https://www.assemblyai.com/dashboard/signup" target="_blank" rel="noreferrer">前往註冊 ↗</a></p>
+      <div class="key-input-row">
+        <input id="keyAssembly" type="password" autocomplete="off" placeholder="貼上 AssemblyAI API Key" aria-label="AssemblyAI API Key" />
+        <button type="button" class="btn btn-ghost btn-sm" data-toggle-key="keyAssembly">顯示</button>
+      </div>
+      <p class="key-msg" id="msgAssembly" role="status"></p>
+    </div>
+
+    <div class="key-field">
+      <h3>Voyage Key <span style="font-size:12px;color:var(--accent-strong);font-weight:800">語義搜索 · 2 億免費 tokens</span></h3>
+      <p>在 Voyage Dashboard 建立 API Key 後貼上，開啟語義搜索。<a href="https://dash.voyageai.com/" target="_blank" rel="noreferrer">前往 Dashboard ↗</a></p>
+      <div class="key-input-row">
+        <input id="keyVoyage" type="password" autocomplete="off" placeholder="貼上 Voyage API Key" aria-label="Voyage API Key" />
+        <button type="button" class="btn btn-ghost btn-sm" data-toggle-key="keyVoyage">顯示</button>
+      </div>
+      <p class="key-msg" id="msgVoyage" role="status"></p>
+    </div>
+
+    <div class="row-btns" style="justify-content:flex-start;margin-top:24px">
+      <button type="button" class="btn btn-primary" id="saveKeys">保存並驗證</button>
+      <button type="button" class="btn btn-danger-ghost" id="clearKeys">清除全部 Key</button>
+    </div>
+  </div>
+</div>
+
+<!-- Plan modal -->
+<div class="overlay" id="planOverlay" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="購買說明">
+    <div class="sheet-head">
+      <h2 id="planTitle">購買說明</h2>
+      <button type="button" class="close-btn" id="closePlan" aria-label="關閉購買說明">✕</button>
+    </div>
+    <p style="color:var(--dim);font-size:14.5px;line-height:1.75;margin:14px 0 0">
+      付費通道即將開通，暫未接通線上支付。想購買請聯繫作者（在你看到這個產品的平台私信即可），
+      並說明你要的方案；付款與交付方式以作者回覆為準。購買前請確認「規劃中」功能的交付範圍。
+      試用版現在就能免費使用全部轉寫功能。
+    </p>
+    <div class="row-btns" style="justify-content:flex-start;margin-top:20px">
+      <button type="button" class="btn btn-primary" id="copyInquiry">複製購買詢問文字</button>
+      <a class="btn btn-ghost" href="#workspace" id="planGoWorkspace">先免費試用</a>
+    </div>
+    <p class="key-msg" id="planMsg" role="status"></p>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden role="status"></div>
+
+<script>
+"use strict";
+/* ============ helpers ============ */
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function fmtTime(sec){ sec = Math.max(0, Math.floor(sec || 0)); const m = Math.floor(sec/60), s = sec%60;
+  return String(m).padStart(2,"0") + ":" + String(s).padStart(2,"0"); }
+function fmtStamp(sec, comma){ sec = Math.max(0, sec || 0);
+  const ms = Math.round((sec % 1) * 1000), t = Math.floor(sec);
+  const h = Math.floor(t/3600), m = Math.floor((t%3600)/60), s = t%60;
+  return [h,m,s].map((n)=>String(n).padStart(2,"0")).join(":") + (comma ? "," : ".") + String(ms).padStart(3,"0"); }
+function fmtDate(ts){ const d = new Date(ts);
+  return d.getFullYear() + "/" + (d.getMonth()+1) + "/" + d.getDate() + " " +
+    String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0"); }
+function defaultTitle(prefix){ const d = new Date();
+  return prefix + " " + (d.getMonth()+1) + "/" + d.getDate() + " " +
+    String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0"); }
+function downloadText(filename, text){
+  const url = URL.createObjectURL(new Blob([text], {type:"text/plain;charset=utf-8"}));
+  const a = document.createElement("a"); a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+async function copyText(text){
+  try { await navigator.clipboard.writeText(text); return true; }
+  catch(e){
+    const ta = document.createElement("textarea"); ta.value = text;
+    ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    let ok = false; try { ok = document.execCommand("copy"); } catch(_){}
+    ta.remove(); return ok;
+  }
+}
+let toastTimer = null;
+function toast(msg){ const t = $("toast"); t.textContent = msg; t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 3400); }
+
+const SPEAKER_COLORS = ["#0d9488","#b45309","#6366f1","#e11d48","#0284c7","#65a30d"];
+function speakerColor(sp, speakers){ const i = Math.max(0, speakers.indexOf(sp));
+  return SPEAKER_COLORS[i % SPEAKER_COLORS.length]; }
+
+/* ============ storage (this browser only) ============ */
+const LS_KEYS = "swt_trial.keys.v1", LS_PREFS = "swt_trial.prefs.v1", LS_LIB = "swt_trial.library.v1";
+function lsGet(k, fallback){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fallback; }
+  catch(e){ return fallback; } }
+function lsSet(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); return true; }
+  catch(e){ toast("瀏覽器儲存空間不足，請導出並刪除舊逐字稿後再試。"); return false; } }
+
+let keys = Object.assign({deepgram:"", assemblyai:"", voyage:""}, lsGet(LS_KEYS, {}));
+let prefs = Object.assign({engine:"deepgram", lang:"zh"}, lsGet(LS_PREFS, {}));
+let library = lsGet(LS_LIB, []);
+if (!Array.isArray(library)) library = [];
+let selectedId = null;
+const sessionAudio = {}; /* id -> object URL, this visit only */
+
+function saveLibrary(){ lsSet(LS_LIB, library); }
+function saveKeys(){ lsSet(LS_KEYS, keys); }
+function savePrefs(){ lsSet(LS_PREFS, prefs); }
+
+/* ============ demo panel ============ */
+const DEMO_SEGMENTS = [
+  {speaker:"主持人", start:0,  end:9,  text:"歡迎來到這一集。今天我們聊一個很多創作者都頭痛的問題：錄完一小時訪談，逐字稿到底要整理多久？"},
+  {speaker:"嘉賓",   start:9,  end:24, text:"以前我手打加校對，一集至少三個小時。現在錄音丟進去，幾分鐘就拿到分好說話人、帶時間戳的稿子，我只需要改幾個專有名詞。"},
+  {speaker:"主持人", start:24, end:33, text:"那字幕呢？我們節目還要同步上視頻平台，SRT 是另外找人做的嗎？"},
+  {speaker:"嘉賓",   start:33, end:48, text:"不用，同一份逐字稿直接導出 SRT 和 VTT。摘要和待辦也是自動生成的，節目介紹和社群文案都能從裡面挑重點。"}
+];
+const DEMO_LEN = 48;
+let demoT = 0, demoPlaying = false, demoTimer = null;
+const demoSpeakers = [...new Set(DEMO_SEGMENTS.map(s => s.speaker))];
+
+function renderDemo(){
+  const wave = $("demoWave");
+  const heights = [10,18,26,14,30,22,12,28,34,18,24,10,20,32,16,26,12,30,22,14,28,18,10,24,16,30,12,20];
+  wave.innerHTML = heights.map((h,i) =>
+    '<i style="height:' + h + 'px" class="' + ((i/heights.length)*DEMO_LEN <= demoT ? "on" : "") + '"></i>').join("");
+  $("demoTime").textContent = fmtTime(demoT);
+  $("demoPaneTranscript").innerHTML = DEMO_SEGMENTS.map((s) => {
+    const active = demoT >= s.start && demoT < s.end;
+    return '<button type="button" class="seg-btn' + (active ? " active" : "") + '" data-demo-seek="' + s.start + '" ' +
+      'aria-label="跳到示例 ' + fmtTime(s.start) + " " + esc(s.speaker) + '">' +
+      '<span class="seg-meta"><span class="seg-time mono">' + fmtTime(s.start) + '</span>' +
+      '<span class="spk" style="color:' + (s.speaker === "主持人" ? "#5eead4" : "#f5a623") + '">' + esc(s.speaker) + '</span></span>' +
+      '<span class="seg-text">' + esc(s.text) + '</span></button>';
+  }).join("") + '<p class="demo-note">點任意段落跳播該段；真實使用時同步回放你的原始錄音。</p>';
+  document.querySelectorAll("[data-demo-seek]").forEach((b) => {
+    b.addEventListener("click", () => { demoT = Number(b.dataset.demoSeek); setDemoPlaying(true); renderDemo(); });
+  });
+}
+function setDemoPlaying(p){
+  demoPlaying = p;
+  $("demoPlay").setAttribute("aria-label", p ? "暫停示例播放" : "播放示例演示");
+  $("demoPlayIcon").innerHTML = p
+    ? '<rect x="6" y="4.5" width="4" height="15" rx="1"/><rect x="14" y="4.5" width="4" height="15" rx="1"/>'
+    : '<path d="M7 4.5v15l13-7.5z"/>';
+  clearInterval(demoTimer);
+  if (p) demoTimer = setInterval(() => {
+    demoT += 1;
+    if (demoT >= DEMO_LEN){ demoT = DEMO_LEN; setDemoPlaying(false); }
+    renderDemo();
+  }, 450);
+}
+$("demoPlay").addEventListener("click", () => {
+  if (demoT >= DEMO_LEN) demoT = 0;
+  setDemoPlaying(!demoPlaying); renderDemo();
+});
+document.querySelectorAll("[data-demo-tab]").forEach((b) => {
+  b.addEventListener("click", () => {
+    document.querySelectorAll("[data-demo-tab]").forEach(x =>
+      x.setAttribute("aria-selected", x === b ? "true" : "false"));
+    $("demoPaneTranscript").hidden = b.dataset.demoTab !== "transcript";
+    $("demoPaneSummary").hidden = b.dataset.demoTab !== "summary";
+    $("demoPaneExport").hidden = b.dataset.demoTab !== "export";
+  });
+});
+const demoTxt = DEMO_SEGMENTS.map(s => "[" + fmtTime(s.start) + "] " + s.speaker + "：" + s.text).join("\n");
+const demoSrt = DEMO_SEGMENTS.map((s,i) =>
+  (i+1) + "\n" + fmtStamp(s.start, true) + " --> " + fmtStamp(s.end, true) + "\n" + s.text).join("\n\n");
+$("demoSrt").textContent = demoSrt;
+$("demoDlTxt").addEventListener("click", () => downloadText("示例逐字稿.txt", demoTxt));
+$("demoDlSrt").addEventListener("click", () => downloadText("示例字幕.srt", demoSrt));
+$("demoCopy").addEventListener("click", async () => {
+  const ok = await copyText(demoTxt);
+  const n = $("demoNotice");
+  n.textContent = ok ? "示例逐字稿已複製。" : "複製失敗，請用下載。";
+  n.className = "status-line " + (ok ? "ok" : "err");
+});
+renderDemo();
+
+/* ============ settings / keys ============ */
+function refreshKeyUI(){
+  const chip = (label, on) =>
+    '<span class="chip' + (on ? " on" : "") + '"><span class="dot"></span>' + label + (on ? " 已設定" : " 未設定") + "</span>";
+  $("keyChips").innerHTML =
+    chip("Deepgram", !!keys.deepgram) + chip("AssemblyAI", !!keys.assemblyai) + chip("Voyage 語義搜索", !!keys.voyage);
+  const mark = (numId, doneId, done) => {
+    $(numId).className = "step-num" + (done ? " done" : "");
+    $(numId).textContent = done ? "✓" : numId.replace("stepNum", "");
+    $(doneId).hidden = !done;
+  };
+  mark("stepNum1", "stepDone1", !!keys.deepgram);
+  mark("stepNum2", "stepDone2", !!(keys.assemblyai && keys.voyage));
+  mark("stepNum3", "stepDone3", !!(keys.deepgram || keys.assemblyai));
+}
+function openSettings(){
+  $("keyDeepgram").value = keys.deepgram;
+  $("keyAssembly").value = keys.assemblyai;
+  $("keyVoyage").value = keys.voyage;
+  ["msgDeepgram","msgAssembly","msgVoyage"].forEach(id => { $(id).textContent = ""; $(id).className = "key-msg"; });
+  $("settingsOverlay").hidden = false;
+}
+function closeSettings(){ $("settingsOverlay").hidden = true; }
+["openSettingsTop","openSettingsWs","openSettingsGuide"].forEach(id =>
+  $(id).addEventListener("click", openSettings));
+$("closeSettings").addEventListener("click", closeSettings);
+$("settingsOverlay").addEventListener("click", (e) => { if (e.target === $("settingsOverlay")) closeSettings(); });
+document.querySelectorAll("[data-toggle-key]").forEach((b) => {
+  b.addEventListener("click", () => {
+    const input = $(b.dataset.toggleKey);
+    const show = input.type === "password";
+    input.type = show ? "text" : "password";
+    b.textContent = show ? "隱藏" : "顯示";
+  });
+});
+
+function friendlyError(engine, status, body){
+  if (status === 401 || status === 403) return engine + " Key 無效或權限不足（" + status + "），請檢查 Key 是否複製完整。";
+  if (status === 402) return engine + " 額度不足（402），請到控制台查看餘額。";
+  if (status === 429) return engine + " 請求太頻繁（429），稍等一會再試。";
+  const snippet = String(body || "").replace(/\s+/g, " ").slice(0, 180);
+  return engine + " 回傳錯誤 " + status + (snippet ? "：" + snippet : "");
+}
+function tinySilentWav(){
+  const rate = 16000, n = rate / 5; /* 0.2s silence */
+  const buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+  const wstr = (off, s) => { for (let i = 0; i < s.length; i++) v.setUint8(off + i, s.charCodeAt(i)); };
+  wstr(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); wstr(8, "WAVEfmt ");
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true);
+  v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  wstr(36, "data"); v.setUint32(40, n * 2, true);
+  return new Blob([buf], {type:"audio/wav"});
+}
+async function validateKey(kind, key){
+  if (!key) return null;
+  try {
+    if (kind === "deepgram"){
+      const res = await fetch("https://api.deepgram.com/v1/listen?model=nova-3&language=zh", {
+        method:"POST",
+        headers:{Authorization:"Token " + key, "Content-Type":"audio/wav"},
+        body: tinySilentWav()
+      });
+      if (res.status === 401 || res.status === 403)
+        return {ok:false, msg:"Deepgram Key 無效，請確認複製完整（建立時只顯示一次）。"};
+      if (res.ok || res.status === 400)
+        return {ok:true, msg:"✓ Deepgram Key 驗證通過，可以開始轉寫。"};
+      return {ok:false, msg:friendlyError("Deepgram", res.status, await res.text())};
+    }
+    if (kind === "assemblyai"){
+      const res = await fetch("https://api.assemblyai.com/v2/transcript?limit=1",
+        {headers:{authorization:key}});
+      if (res.ok) return {ok:true, msg:"✓ AssemblyAI Key 驗證通過。"};
+      return {ok:false, msg:friendlyError("AssemblyAI", res.status, await res.text())};
+    }
+    const res = await fetch("https://api.voyageai.com/v1/embeddings", {
+      method:"POST",
+      headers:{Authorization:"Bearer " + key, "Content-Type":"application/json"},
+      body: JSON.stringify({input:["驗證"], model:"voyage-4-lite", input_type:"query", output_dimension:512})
+    });
+    if (res.ok) return {ok:true, msg:"✓ Voyage Key 驗證通過，語義搜索可用。"};
+    return {ok:false, msg:friendlyError("Voyage AI", res.status, await res.text())};
+  } catch(e){
+    return {ok:false, msg:"已保存，但驗證時連不上官方服務（網路或瀏覽器限制）；首次使用時會再確認。"};
+  }
+}
+$("saveKeys").addEventListener("click", async () => {
+  keys = {
+    deepgram: $("keyDeepgram").value.trim(),
+    assemblyai: $("keyAssembly").value.trim(),
+    voyage: $("keyVoyage").value.trim()
+  };
+  saveKeys(); refreshKeyUI();
+  const btn = $("saveKeys"); btn.disabled = true; btn.textContent = "驗證中…";
+  const jobs = [
+    ["deepgram", keys.deepgram, "msgDeepgram"],
+    ["assemblyai", keys.assemblyai, "msgAssembly"],
+    ["voyage", keys.voyage, "msgVoyage"]
+  ];
+  let anyKey = false, allOk = true;
+  for (const [kind, key, msgId] of jobs){
+    const el = $(msgId);
+    if (!key){ el.textContent = ""; el.className = "key-msg"; continue; }
+    anyKey = true;
+    el.textContent = "驗證中…"; el.className = "key-msg";
+    const r = await validateKey(kind, key);
+    el.textContent = r.msg;
+    el.className = "key-msg " + (r.ok ? "ok" : "err");
+    if (!r.ok) allOk = false;
+  }
+  btn.disabled = false; btn.textContent = "保存並驗證";
+  if (!anyKey) toast("還沒有貼上任何 Key。先領一把 Deepgram 就能開始。");
+  else if (allOk){ toast("Key 已保存並驗證通過，去工作台轉第一篇吧。"); closeSettings();
+    document.getElementById("workspace").scrollIntoView({behavior:"smooth"}); }
+  else toast("Key 已保存，但有驗證未通過，請看設定裡的提示。");
+});
+$("clearKeys").addEventListener("click", () => {
+  keys = {deepgram:"", assemblyai:"", voyage:""};
+  saveKeys(); refreshKeyUI(); openSettings();
+  toast("全部 Key 已從這台裝置清除。");
+});
+
+/* ============ prefs / tabs ============ */
+$("engineSel").value = prefs.engine === "assemblyai" ? "assemblyai" : "deepgram";
+$("langSel").value = ["zh","multi","en","auto"].includes(prefs.lang) ? prefs.lang : "zh";
+$("engineSel").addEventListener("change", () => { prefs.engine = $("engineSel").value; savePrefs(); });
+$("langSel").addEventListener("change", () => { prefs.lang = $("langSel").value; savePrefs(); });
+
+document.querySelectorAll("[data-pane]").forEach((b) => {
+  b.addEventListener("click", () => {
+    document.querySelectorAll("[data-pane]").forEach(x =>
+      x.setAttribute("aria-selected", x === b ? "true" : "false"));
+    $("paneRecord").hidden = b.dataset.pane !== "record";
+    $("paneUpload").hidden = b.dataset.pane !== "upload";
+    $("panePaste").hidden = b.dataset.pane !== "paste";
+  });
+});
+
+/* ============ work status ============ */
+let working = false;
+function setWorking(on, text){
+  working = on;
+  $("workProgress").hidden = !on;
+  if (text) $("workProgressText").textContent = text;
+  $("recTranscribe").disabled = on || !recBlob;
+  $("upTranscribe").disabled = on || !upFile;
+}
+function showWorkError(html){
+  const el = $("workError");
+  if (!html){ el.hidden = true; el.innerHTML = ""; return; }
+  el.innerHTML = html; el.hidden = false;
+  el.scrollIntoView({behavior:"smooth", block:"nearest"});
+}
+function requireEngineKey(){
+  const engine = prefs.engine;
+  if (keys[engine]) return true;
+  const other = engine === "deepgram" ? "assemblyai" : "deepgram";
+  const otherLabel = other === "deepgram" ? "Deepgram" : "AssemblyAI";
+  const thisLabel = engine === "deepgram" ? "Deepgram" : "AssemblyAI";
+  showWorkError("還沒有設定 " + thisLabel + " Key，無法轉寫。" +
+    (keys[other] ? "你已設定 " + otherLabel + " Key，可以切換引擎直接用。" : "先領一把免費 Key 貼上就能開始。") +
+    '<br><button type="button" class="btn btn-primary btn-sm" id="errOpenSettings">設定 Key</button>' +
+    (keys[other] ? ' <button type="button" class="btn btn-ghost btn-sm" id="errSwitchEngine">改用 ' + otherLabel + "</button>" : ""));
+  $("errOpenSettings").addEventListener("click", openSettings);
+  const sw = $("errSwitchEngine");
+  if (sw) sw.addEventListener("click", () => {
+    prefs.engine = other; $("engineSel").value = other; savePrefs();
+    showWorkError(""); toast("已切換到 " + otherLabel + "，再按一次轉寫即可。");
+  });
+  return false;
+}
+
+/* ============ transcription engines (browser -> official API) ============ */
+async function deepgramTranscribe(blob, lang){
+  const base = new URLSearchParams({model:"nova-3", smart_format:"true", punctuate:"true", utterances:"true"});
+  if (lang === "auto") base.set("detect_language", "true"); else base.set("language", lang);
+  const attempt = (extra) => {
+    const params = new URLSearchParams(base);
+    Object.entries(extra).forEach(([k,v]) => params.set(k, v));
+    return fetch("https://api.deepgram.com/v1/listen?" + params.toString(), {
+      method:"POST",
+      headers:{Authorization:"Token " + keys.deepgram, "Content-Type": blob.type || "audio/webm"},
+      body: blob
+    });
+  };
+  let res = await attempt({diarize_model:"latest"});
+  if (res.status === 400) res = await attempt({diarize:"true"});
+  if (!res.ok) throw new Error(friendlyError("Deepgram", res.status, await res.text()));
+  const data = await res.json();
+  const utterances = (data.results && data.results.utterances) || [];
+  let segments = utterances.filter(u => (u.transcript || "").trim()).map(u => ({
+    speaker:"說話人 " + ((u.speaker == null ? 0 : u.speaker) + 1),
+    start:u.start || 0, end:u.end || u.start || 0, text:u.transcript.trim()
+  }));
+  if (!segments.length){
+    const text = data.results && data.results.channels && data.results.channels[0] &&
+      data.results.channels[0].alternatives && data.results.channels[0].alternatives[0] &&
+      data.results.channels[0].alternatives[0].transcript;
+    if (text && text.trim())
+      segments = [{speaker:"說話人 1", start:0, end:(data.metadata && data.metadata.duration) || 0, text:text.trim()}];
+  }
+  return {segments, duration:(data.metadata && data.metadata.duration) || null};
+}
+async function assemblyTranscribe(blob, lang, onStatus){
+  onStatus("正在上傳到 AssemblyAI…");
+  const upload = await fetch("https://api.assemblyai.com/v2/upload", {
+    method:"POST",
+    headers:{authorization:keys.assemblyai, "Content-Type":"application/octet-stream"},
+    body: blob
+  });
+  if (!upload.ok) throw new Error(friendlyError("AssemblyAI", upload.status, await upload.text()));
+  const uploadUrl = (await upload.json()).upload_url;
+  const payload = {audio_url:uploadUrl, speaker_labels:true, punctuate:true, format_text:true};
+  if (lang === "auto" || lang === "multi") payload.language_detection = true;
+  else payload.language_code = lang;
+  const create = await fetch("https://api.assemblyai.com/v2/transcript", {
+    method:"POST",
+    headers:{authorization:keys.assemblyai, "Content-Type":"application/json"},
+    body: JSON.stringify(payload)
+  });
+  if (!create.ok) throw new Error(friendlyError("AssemblyAI", create.status, await create.text()));
+  const jobId = (await create.json()).id;
+  onStatus("AssemblyAI 轉寫中，長錄音需要幾分鐘，請保持頁面開啟…");
+  for (let i = 0; i < 200; i++){
+    await new Promise(r => setTimeout(r, 3000));
+    const res = await fetch("https://api.assemblyai.com/v2/transcript/" + jobId,
+      {headers:{authorization:keys.assemblyai}});
+    if (!res.ok) throw new Error(friendlyError("AssemblyAI", res.status, await res.text()));
+    const data = await res.json();
+    if (data.status === "error") throw new Error("AssemblyAI 轉寫失敗：" + (data.error || "未知原因"));
+    if (data.status === "completed"){
+      let segments = (data.utterances || []).filter(u => (u.text || "").trim()).map(u => ({
+        speaker:"說話人 " + u.speaker, start:(u.start || 0)/1000, end:(u.end || 0)/1000, text:u.text.trim()
+      }));
+      if (!segments.length && data.text && data.text.trim())
+        segments = [{speaker:"說話人 A", start:0, end:data.audio_duration || 0, text:data.text.trim()}];
+      return {segments, duration:data.audio_duration || null};
+    }
+  }
+  throw new Error("AssemblyAI 轉寫逾時，請稍後重試或改用 Deepgram。");
+}
+async function runTranscribe(blob, title){
+  if (working) return;
+  showWorkError("");
+  if (!requireEngineKey()) return;
+  const engine = prefs.engine, lang = prefs.lang;
+  setWorking(true, engine === "deepgram" ? "Deepgram 轉寫中…" : "準備上傳…");
+  try {
+    const result = engine === "deepgram"
+      ? await deepgramTranscribe(blob, lang)
+      : await assemblyTranscribe(blob, lang, (t) => setWorking(true, t));
+    if (!result.segments.length)
+      throw new Error("沒有辨識到語音內容。請確認錄音有人聲、音量足夠，或換一個引擎再試。");
+    const item = {
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+      title: title || defaultTitle("逐字稿"),
+      createdAt: Date.now(),
+      engine, lang,
+      duration: result.duration,
+      segments: result.segments,
+      summary: null,
+      chunks: null
+    };
+    library.unshift(item);
+    if (library.length > 80) library = library.slice(0, 80);
+    saveLibrary();
+    try { sessionAudio[item.id] = URL.createObjectURL(blob); } catch(e){}
+    selectedId = item.id;
+    renderLibrary(); renderDetail();
+    toast("轉寫完成，已存進逐字稿庫。");
+    $("detail").scrollIntoView({behavior:"smooth", block:"start"});
+  } catch(e){
+    const msg = (e && e.message) || String(e);
+    showWorkError(esc(msg) + (/Failed to fetch|NetworkError|Load failed/i.test(msg)
+      ? "<br>連不上官方服務：請檢查網路，或稍後再試；也可以換另一家引擎。" : ""));
+  } finally {
+    setWorking(false);
+  }
+}
+
+/* ============ recorder ============ */
+let recBlob = null, recorder = null, recChunks = [], recStream = null;
+let recStart = 0, recTimer = null, recRaf = null, recAnalyser = null, recAudioCtx = null;
+const recBars = 28;
+$("recWave").innerHTML = Array.from({length:recBars}, () => "<i></i>").join("");
+function setRecWave(level){
+  const bars = $("recWave").children;
+  for (let i = 0; i < bars.length; i++){
+    const h = level > 0 ? 5 + level * 30 * (0.35 + ((i * 37) % 10) / 10) : 5;
+    bars[i].style.height = Math.min(36, h) + "px";
+  }
+}
+async function startRecording(){
+  showWorkError("");
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === "undefined"){
+    showWorkError("這個瀏覽器不支援錄音，請改用「上傳檔案」，或用手機自帶錄音 App 錄好再上傳。");
+    return;
+  }
+  try {
+    recStream = await navigator.mediaDevices.getUserMedia({audio:true});
+  } catch(e){
+    showWorkError("麥克風權限被拒絕。請在瀏覽器設定允許麥克風，或改用「上傳檔案」。");
+    return;
+  }
+  const mime = ["audio/mp4","audio/webm;codecs=opus","audio/webm","audio/ogg"]
+    .find(m => { try { return MediaRecorder.isTypeSupported(m); } catch(e){ return false; } });
+  recorder = new MediaRecorder(recStream, mime ? {mimeType:mime} : undefined);
+  recChunks = [];
+  recorder.ondataavailable = (e) => { if (e.data && e.data.size) recChunks.push(e.data); };
+  recorder.onstop = () => {
+    recBlob = new Blob(recChunks, {type: recorder.mimeType || "audio/webm"});
+    if (recStream) recStream.getTracks().forEach(t => t.stop());
+    cancelAnimationFrame(recRaf); clearInterval(recTimer); setRecWave(0);
+    if (recAudioCtx) recAudioCtx.close().catch(() => {});
+    $("recBtn").classList.remove("recording");
+    $("recBtnLabel").textContent = "錄音";
+    $("recBtn").setAttribute("aria-label", "重新錄音");
+    $("recPreview").src = URL.createObjectURL(recBlob);
+    $("recPreviewWrap").hidden = false;
+    $("recReset").hidden = false;
+    $("recTranscribe").disabled = working;
+    toast("錄音完成，可以先回放確認，再轉成逐字稿。");
+  };
+  recorder.start(250);
+  recStart = Date.now();
+  $("recBtn").classList.add("recording");
+  $("recBtnLabel").textContent = "停止";
+  $("recBtn").setAttribute("aria-label", "停止錄音");
+  $("recPreviewWrap").hidden = true;
+  recTimer = setInterval(() => {
+    $("recTime").textContent = fmtTime((Date.now() - recStart) / 1000);
+  }, 250);
+  try {
+    recAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const src = recAudioCtx.createMediaStreamSource(recStream);
+    recAnalyser = recAudioCtx.createAnalyser();
+    recAnalyser.fftSize = 512;
+    src.connect(recAnalyser);
+    const data = new Uint8Array(recAnalyser.frequencyBinCount);
+    const tick = () => {
+      recAnalyser.getByteTimeDomainData(data);
+      let peak = 0;
+      for (let i = 0; i < data.length; i++)
+        peak = Math.max(peak, Math.abs(data[i] - 128) / 128);
+      setRecWave(peak);
+      recRaf = requestAnimationFrame(tick);
+    };
+    tick();
+  } catch(e){ /* level meter is optional */ }
+}
+$("recBtn").addEventListener("click", () => {
+  if (recorder && recorder.state === "recording") recorder.stop();
+  else startRecording();
+});
+$("recReset").addEventListener("click", () => {
+  recBlob = null;
+  $("recTime").textContent = "00:00";
+  $("recPreviewWrap").hidden = true;
+  $("recReset").hidden = true;
+  $("recTranscribe").disabled = true;
+});
+$("recTranscribe").addEventListener("click", () => {
+  if (!recBlob) return;
+  runTranscribe(recBlob, $("recTitle").value.trim() || defaultTitle("錄音逐字稿"));
+});
+
+/* ============ upload ============ */
+let upFile = null;
+const MAX_BYTES = 100 * 1024 * 1024;
+function setUpFile(file){
+  showWorkError("");
+  if (!file) return;
+  if (file.size > MAX_BYTES){
+    showWorkError("檔案 " + (file.size/1024/1024).toFixed(1) + "MB，超過 100MB 上限。請先裁剪分段，或壓縮成 mp3/m4a 再上傳。");
+    return;
+  }
+  upFile = file;
+  const line = $("fileLine");
+  line.hidden = false;
+  line.innerHTML = "<b>" + esc(file.name) + "</b> · " + (file.size/1024/1024).toFixed(2) + " MB";
+  if (!$("upTitle").value.trim())
+    $("upTitle").value = file.name.replace(/\.[^.]+$/, "");
+  $("upTranscribe").disabled = working;
+}
+$("fileInput").addEventListener("change", (e) => setUpFile(e.target.files && e.target.files[0]));
+const dropZone = $("dropZone");
+["dragenter","dragover"].forEach(ev => dropZone.addEventListener(ev, (e) => {
+  e.preventDefault(); dropZone.classList.add("over");
+}));
+["dragleave","drop"].forEach(ev => dropZone.addEventListener(ev, (e) => {
+  e.preventDefault(); dropZone.classList.remove("over");
+}));
+dropZone.addEventListener("drop", (e) => {
+  const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+  if (f) setUpFile(f);
+});
+$("upTranscribe").addEventListener("click", () => {
+  if (!upFile) return;
+  runTranscribe(upFile, $("upTitle").value.trim() || upFile.name.replace(/\.[^.]+$/, ""));
+});
+
+/* ============ paste ============ */
+$("pasteSave").addEventListener("click", () => {
+  const text = $("pasteText").value.trim();
+  if (!text){ toast("先貼上文字再保存。"); return; }
+  const paras = text.split(/\n\s*\n|\n/).map(s => s.trim()).filter(Boolean);
+  let t = 0;
+  const segments = paras.map((p) => {
+    const dur = Math.max(3, Math.ceil(p.length / 5));
+    const seg = {speaker:"說話人 1", start:t, end:t + dur, text:p};
+    t += dur;
+    return seg;
+  });
+  const item = {
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+    title: $("pasteTitle").value.trim() || defaultTitle("貼上文字"),
+    createdAt: Date.now(), engine:"paste", lang:prefs.lang,
+    duration: t, segments, summary:null, chunks:null
+  };
+  library.unshift(item);
+  if (library.length > 80) library = library.slice(0, 80);
+  saveLibrary();
+  selectedId = item.id;
+  $("pasteText").value = ""; $("pasteTitle").value = "";
+  renderLibrary(); renderDetail();
+  toast("已存進逐字稿庫。");
+  $("detail").scrollIntoView({behavior:"smooth", block:"start"});
+});
+
+/* ============ library ============ */
+const ENGINE_LABEL = {deepgram:"Deepgram Nova-3", assemblyai:"AssemblyAI", paste:"貼上文字"};
+function renderLibrary(){
+  $("libCount").textContent = library.length + " 篇";
+  const box = $("libList");
+  if (!library.length){
+    box.innerHTML = '<div class="empty">逐字稿庫還是空的。<br>領一把免費 Key，錄一段或上傳檔案，第一篇逐字稿就會出現在這裡。</div>';
+    return;
+  }
+  box.innerHTML = '<div class="lib-list">' + library.map((item) => {
+    const preview = item.segments && item.segments[0] ? item.segments[0].text : "";
+    const meta = fmtDate(item.createdAt) + " · " + (ENGINE_LABEL[item.engine] || item.engine) +
+      (item.duration ? " · " + fmtTime(item.duration) : "") +
+      " · " + (item.segments ? item.segments.length : 0) + " 段";
+    return '<button type="button" class="lib-item" data-open="' + item.id + '">' +
+      '<span class="grow"><b>' + esc(item.title) + '</b><span>' + esc(meta) + '</span>' +
+      '<p>' + esc(preview) + '</p></span><span aria-hidden="true" style="color:var(--dim)">›</span></button>';
+  }).join("") + "</div>";
+  box.querySelectorAll("[data-open]").forEach((b) => {
+    b.addEventListener("click", () => {
+      selectedId = b.dataset.open;
+      renderDetail();
+      $("detail").scrollIntoView({behavior:"smooth", block:"start"});
+    });
+  });
+}
+function getItem(id){ return library.find(x => x.id === id) || null; }
+
+/* ============ extractive summary (on-device) ============ */
+function splitSentences(text){
+  return (text.match(/[^。！？!?；;\n]+[。！？!?；;]?/g) || [])
+    .map(s => s.trim()).filter(s => s.length >= 6);
+}
+function buildSummary(item){
+  const full = item.segments.map(s => s.text).join(" ");
+  const sentences = splitSentences(full);
+  if (!sentences.length) return {text:"內容太短，無法整理摘要。", points:[], todos:[]};
+  const freq = {};
+  const grams = (s) => {
+    const clean = s.replace(/[\s，。！？、；：「」『』（）,.!?;:"'()]/g, "");
+    const out = [];
+    for (let i = 0; i < clean.length - 1; i++) out.push(clean.slice(i, i + 2));
+    return out;
+  };
+  sentences.forEach(s => grams(s).forEach(g => { freq[g] = (freq[g] || 0) + 1; }));
+  const scored = sentences.map((s, i) => {
+    const gs = grams(s);
+    let score = gs.reduce((a, g) => a + (freq[g] || 0), 0) / Math.max(8, gs.length);
+    if (i < 3) score *= 1.25;
+    if (s.length > 90) score *= 0.8;
+    return {s, i, score};
+  });
+  const top = [...scored].sort((a, b) => b.score - a.score)
+    .slice(0, Math.min(5, sentences.length)).sort((a, b) => a.i - b.i);
+  const todoCue = /(需要|負責|截止|期限|明天|下週|下周|記得|安排|跟進|確認|提交|完成|待辦|todo|deadline)/i;
+  const todos = [...new Set(sentences.filter(s => todoCue.test(s)))].slice(0, 6);
+  return {
+    text: top.map(x => x.s).join(""),
+    points: [...scored].sort((a, b) => b.score - a.score).slice(0, 3).map(x => x.s),
+    todos
+  };
+}
+
+/* ============ detail ============ */
+function itemTxt(item){
+  return item.segments.map(s => "[" + fmtTime(s.start) + "] " + s.speaker + "：" + s.text).join("\n");
+}
+function itemSrt(item){
+  return item.segments.map((s, i) =>
+    (i + 1) + "\n" + fmtStamp(s.start, true) + " --> " + fmtStamp(Math.max(s.end, s.start + 1), true) +
+    "\n" + s.speaker + "：" + s.text).join("\n\n");
+}
+function itemVtt(item){
+  return "WEBVTT\n\n" + item.segments.map(s =>
+    fmtStamp(s.start, false) + " --> " + fmtStamp(Math.max(s.end, s.start + 1), false) +
+    "\n" + s.speaker + "：" + s.text).join("\n\n");
+}
+let editingSeg = -1, confirmDeleteId = null, flashSeg = -1;
+
+function renderDetail(){
+  const box = $("detail");
+  const item = getItem(selectedId);
+  if (!item){ box.hidden = true; box.innerHTML = ""; return; }
+  const speakers = [...new Set(item.segments.map(s => s.speaker))];
+  const audioUrl = sessionAudio[item.id];
+  const meta = fmtDate(item.createdAt) + " · " + (ENGINE_LABEL[item.engine] || item.engine) +
+    (item.duration ? " · 時長 " + fmtTime(item.duration) : "") + " · " + item.segments.length + " 段";
+
+  let html = "";
+  html += '<div class="detail-title-row"><h3>' + esc(item.title) + '</h3>' +
+    '<button type="button" class="btn btn-ghost btn-sm" id="renameTitleBtn">改標題</button></div>';
+  html += '<div id="renameTitleWrap" hidden style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">' +
+    '<input id="renameTitleInput" type="text" value="' + esc(item.title) + '" style="flex:1;min-width:200px" aria-label="新標題" />' +
+    '<button type="button" class="btn btn-primary btn-sm" id="renameTitleSave">保存</button></div>';
+  html += '<p class="detail-meta">' + esc(meta) + "</p>";
+
+  if (audioUrl)
+    html += '<audio id="detailAudio" controls src="' + audioUrl + '" style="margin-top:14px"></audio>' +
+      '<p class="hint">點下方任意段落可跳播該處（錄音只在本次開啟期間保留）。</p>';
+  else if (item.engine !== "paste")
+    html += '<p class="hint">原始錄音只在轉寫當次開啟期間可回放；逐字稿已保存在這台裝置。</p>';
+
+  html += '<div class="toolbar">' +
+    '<button type="button" class="btn btn-primary btn-sm" id="summaryBtn">' +
+      (item.summary ? "重新整理摘要" : "整理摘要與待辦") + "</button>" +
+    '<button type="button" class="btn btn-ghost btn-sm" id="dlTxt">下載 TXT</button>' +
+    '<button type="button" class="btn btn-ghost btn-sm" id="dlSrt">下載 SRT</button>' +
+    '<button type="button" class="btn btn-ghost btn-sm" id="dlVtt">下載 VTT</button>' +
+    '<button type="button" class="btn btn-ghost btn-sm" id="copyAll">複製全文</button></div>';
+
+  if (item.summary){
+    html += '<div class="summary-box"><h4>摘要（本機整理重點句）</h4><p>' + esc(item.summary.text) + "</p>";
+    if (item.summary.points && item.summary.points.length){
+      html += '<h4 style="margin-top:16px">重點</h4><ul>' +
+        item.summary.points.map(p => "<li><i></i>" + esc(p) + "</li>").join("") + "</ul>";
+    }
+    if (item.summary.todos && item.summary.todos.length){
+      html += '<h4 class="todo-h">待辦線索（原文提到的）</h4><ul>' +
+        item.summary.todos.map(p => '<li><i style="background:#f5a623"></i>' + esc(p) + "</li>").join("") + "</ul>";
+    }
+    html += "</div>";
+  }
+
+  if (speakers.length){
+    html += '<div class="speaker-row" aria-label="說話人改名">' + speakers.map(sp =>
+      '<span class="speaker-edit"><span class="spk" style="color:' + speakerColor(sp, speakers) + '">' + esc(sp) + "</span>" +
+      '<input type="text" data-speaker-from="' + esc(sp) + '" placeholder="改成真名" aria-label="把 ' + esc(sp) + ' 改名" />' +
+      '<button type="button" class="btn btn-ghost btn-sm" data-speaker-apply="' + esc(sp) + '">改名</button></span>'
+    ).join("") + "</div>";
+  }
+
+  html += '<div class="segments">' + item.segments.map((s, i) => {
+    const head = '<span class="seg-meta"><span class="seg-time mono">' + fmtTime(s.start) + '</span>' +
+      '<span class="spk" style="color:' + speakerColor(s.speaker, speakers) + '">' + esc(s.speaker) + "</span></span>";
+    if (editingSeg === i){
+      return '<div class="segment" style="background:var(--surface2)">' + head +
+        '<textarea id="segEditText" aria-label="編輯段落文字">' + esc(s.text) + "</textarea>" +
+        '<div class="row-btns" style="justify-content:flex-start;margin-top:10px">' +
+        '<button type="button" class="btn btn-primary btn-sm" id="segEditSave">保存修正</button>' +
+        '<button type="button" class="btn btn-ghost btn-sm" id="segEditCancel">取消</button></div></div>';
+    }
+    return '<button type="button" class="segment' + (flashSeg === i ? " flash" : "") + '" data-seg="' + i + '" ' +
+      'aria-label="' + fmtTime(s.start) + " " + esc(s.speaker) + '，點按跳播，長按或雙擊修正">' + head +
+      '<span class="seg-text">' + esc(s.text) + "</span></button>";
+  }).join("") + "</div>";
+  html += '<p class="hint">點段落跳播原音；雙擊（手機連點兩下）段落可修正錯字。</p>';
+
+  html += '<div class="danger-zone">';
+  if (confirmDeleteId === item.id){
+    html += '<div class="alert alert-err" style="margin-top:0">確定刪除「' + esc(item.title) + '」？逐字稿與搜索索引會一併移除，無法復原。' +
+      '<br><button type="button" class="btn btn-danger-ghost btn-sm" id="deleteConfirm">確定刪除</button> ' +
+      '<button type="button" class="btn btn-ghost btn-sm" id="deleteCancel">取消</button></div>';
+  } else {
+    html += '<button type="button" class="btn btn-danger-ghost btn-sm" id="deleteBtn">刪除這篇逐字稿</button>';
+  }
+  html += "</div>";
+
+  box.innerHTML = html;
+  box.hidden = false;
+
+  /* wire events */
+  $("renameTitleBtn").addEventListener("click", () => {
+    const w = $("renameTitleWrap"); w.hidden = !w.hidden;
+    if (!w.hidden) $("renameTitleInput").focus();
+  });
+  $("renameTitleSave").addEventListener("click", () => {
+    const v = $("renameTitleInput").value.trim();
+    if (v){ item.title = v; saveLibrary(); renderLibrary(); renderDetail(); toast("標題已更新。"); }
+  });
+  $("summaryBtn").addEventListener("click", () => {
+    item.summary = buildSummary(item);
+    saveLibrary(); renderDetail();
+    toast("摘要已整理（在本機抽取重點句，不上傳文字）。");
+  });
+  const safeName = item.title.replace(/[\\/:*?"<>|]/g, "_").slice(0, 60) || "逐字稿";
+  $("dlTxt").addEventListener("click", () => downloadText(safeName + ".txt", itemTxt(item)));
+  $("dlSrt").addEventListener("click", () => downloadText(safeName + ".srt", itemSrt(item)));
+  $("dlVtt").addEventListener("click", () => downloadText(safeName + ".vtt", itemVtt(item)));
+  $("copyAll").addEventListener("click", async () => {
+    toast(await copyText(itemTxt(item)) ? "全文已複製。" : "複製失敗，請用下載 TXT。");
+  });
+  box.querySelectorAll("[data-speaker-apply]").forEach((b) => {
+    b.addEventListener("click", () => {
+      const from = b.dataset.speakerApply;
+      const input = box.querySelector('[data-speaker-from="' + CSS.escape(from) + '"]');
+      const to = input ? input.value.trim() : "";
+      if (!to){ toast("先輸入新名字。"); return; }
+      item.segments.forEach(s => { if (s.speaker === from) s.speaker = to; });
+      item.chunks = null;
+      saveLibrary(); renderDetail();
+      toast("已把「" + from + "」改成「" + to + "」。");
+    });
+  });
+  box.querySelectorAll("[data-seg]").forEach((b) => {
+    const i = Number(b.dataset.seg);
+    let lastTap = 0;
+    b.addEventListener("click", () => {
+      const now = Date.now();
+      if (now - lastTap < 350){ editingSeg = i; renderDetail(); return; }
+      lastTap = now;
+      const audio = $("detailAudio");
+      if (audio){ audio.currentTime = item.segments[i].start; audio.play().catch(() => {}); }
+      flashSeg = i;
+      box.querySelectorAll(".segment").forEach(x => x.classList.remove("flash"));
+      b.classList.add("flash");
+    });
+    b.addEventListener("dblclick", () => { editingSeg = i; renderDetail(); });
+  });
+  const segSave = $("segEditSave");
+  if (segSave){
+    segSave.addEventListener("click", () => {
+      const v = $("segEditText").value.trim();
+      if (v && item.segments[editingSeg]){
+        item.segments[editingSeg].text = v;
+        item.chunks = null;
+        saveLibrary();
+      }
+      editingSeg = -1; renderLibrary(); renderDetail();
+      toast("段落已修正。");
+    });
+    $("segEditCancel").addEventListener("click", () => { editingSeg = -1; renderDetail(); });
+    $("segEditText").focus();
+  }
+  const delBtn = $("deleteBtn");
+  if (delBtn) delBtn.addEventListener("click", () => { confirmDeleteId = item.id; renderDetail(); });
+  const delCancel = $("deleteCancel");
+  if (delCancel) delCancel.addEventListener("click", () => { confirmDeleteId = null; renderDetail(); });
+  const delConfirm = $("deleteConfirm");
+  if (delConfirm) delConfirm.addEventListener("click", () => {
+    library = library.filter(x => x.id !== item.id);
+    delete sessionAudio[item.id];
+    selectedId = null; confirmDeleteId = null; editingSeg = -1;
+    saveLibrary(); renderLibrary(); renderDetail();
+    toast("逐字稿已刪除。");
+  });
+}
+
+/* ============ search ============ */
+function renderHits(hits, emptyMsg){
+  const box = $("searchResults");
+  if (!hits.length){
+    box.innerHTML = '<div class="empty" style="margin-top:4px">' + esc(emptyMsg) + "</div>";
+    return;
+  }
+  box.innerHTML = hits.map((h, i) =>
+    '<button type="button" class="hit" data-hit="' + i + '">' +
+    '<span class="hit-meta">' + esc(h.meta) + "</span>" +
+    "<b style=\"display:block;margin-top:3px\">" + esc(h.title) + "</b>" +
+    "<p>" + esc(h.text) + "</p></button>").join("");
+  box.querySelectorAll("[data-hit]").forEach((b) => {
+    b.addEventListener("click", () => {
+      const h = hits[Number(b.dataset.hit)];
+      selectedId = h.id; flashSeg = h.segIndex;
+      renderDetail();
+      $("detail").scrollIntoView({behavior:"smooth", block:"start"});
+      setTimeout(() => { flashSeg = -1; }, 4000);
+    });
+  });
+}
+function keywordSearch(){
+  const q = $("searchInput").value.trim().toLowerCase();
+  if (!q){ $("searchResults").innerHTML = ""; return; }
+  if (!library.length){ renderHits([], "逐字稿庫還是空的，先轉一篇再搜索。"); return; }
+  const hits = [];
+  library.forEach(item => {
+    item.segments.forEach((s, i) => {
+      if ((s.text + " " + s.speaker + " " + item.title).toLowerCase().includes(q))
+        hits.push({id:item.id, segIndex:i, title:item.title,
+          meta:fmtTime(s.start) + " · " + s.speaker, text:s.text});
+    });
+  });
+  renderHits(hits.slice(0, 30), "沒有找到包含「" + q + "」的段落。可以試試語義搜索，用意思找。");
+}
+$("searchBtn").addEventListener("click", keywordSearch);
+$("searchInput").addEventListener("keydown", (e) => { if (e.key === "Enter") keywordSearch(); });
+
+async function voyageEmbed(inputs, inputType){
+  const out = [];
+  for (let i = 0; i < inputs.length; i += 100){
+    const batch = inputs.slice(i, i + 100);
+    const res = await fetch("https://api.voyageai.com/v1/embeddings", {
+      method:"POST",
+      headers:{Authorization:"Bearer " + keys.voyage, "Content-Type":"application/json"},
+      body: JSON.stringify({input:batch, model:"voyage-4-lite", input_type:inputType, output_dimension:512})
+    });
+    if (!res.ok) throw new Error(friendlyError("Voyage AI", res.status, await res.text()));
+    const data = await res.json();
+    [...data.data].sort((a, b) => a.index - b.index).forEach(d => out.push(d.embedding));
+  }
+  return out;
+}
+function buildChunks(item){
+  const chunks = [];
+  let cur = null;
+  item.segments.forEach((s, i) => {
+    if (!cur) cur = {text:s.speaker + "：" + s.text, segIndex:i, start:s.start, speaker:s.speaker};
+    else if (cur.text.length + s.text.length < 420) cur.text += " " + s.speaker + "：" + s.text;
+    else { chunks.push(cur); cur = {text:s.speaker + "：" + s.text, segIndex:i, start:s.start, speaker:s.speaker}; }
+  });
+  if (cur) chunks.push(cur);
+  return chunks.slice(0, 120);
+}
+function cosine(a, b){
+  let dot = 0, na = 0, nb = 0;
+  for (let i = 0; i < Math.min(a.length, b.length); i++){
+    dot += a[i] * b[i]; na += a[i] * a[i]; nb += b[i] * b[i];
+  }
+  return dot / (Math.sqrt(na) * Math.sqrt(nb) || 1);
+}
+$("semanticBtn").addEventListener("click", async () => {
+  const q = $("searchInput").value.trim();
+  if (!q){ toast("先輸入想找的內容，例如：上次聊到預算的部分"); return; }
+  if (!library.length){ renderHits([], "逐字稿庫還是空的，先轉一篇再搜索。"); return; }
+  if (!keys.voyage){
+    showWorkError("語義搜索需要 Voyage Key（2 億免費 tokens）。貼上後即可用意思搜索全部逐字稿；也可以先用關鍵詞搜索。" +
+      '<br><button type="button" class="btn btn-primary btn-sm" id="errOpenSettings2">設定 Voyage Key</button>');
+    $("errOpenSettings2").addEventListener("click", openSettings);
+    return;
+  }
+  const btn = $("semanticBtn");
+  btn.disabled = true; btn.textContent = "搜索中…";
+  try {
+    let indexed = 0;
+    for (const item of library){
+      if (!item.chunks || !item.chunks.length || !item.chunks[0].vec){
+        const chunks = buildChunks(item);
+        const vecs = await voyageEmbed(chunks.map(c => c.text), "document");
+        item.chunks = chunks.map((c, i) => Object.assign({}, c, {
+          vec: vecs[i].map(v => Math.round(v * 10000) / 10000)
+        }));
+        indexed++;
+      }
+    }
+    if (indexed) saveLibrary();
+    const qVec = (await voyageEmbed([q], "query"))[0];
+    const hits = [];
+    library.forEach(item => {
+      (item.chunks || []).forEach(c => {
+        hits.push({id:item.id, segIndex:c.segIndex, title:item.title,
+          meta:fmtTime(c.start) + " · " + c.speaker + " · 相關度 " + Math.round(cosine(qVec, c.vec) * 100) + "%",
+          text:c.text, score:cosine(qVec, c.vec)});
+      });
+    });
+    hits.sort((a, b) => b.score - a.score);
+    renderHits(hits.slice(0, 8), "沒有找到相關段落，換個說法再試。");
+    $("searchHint").textContent = indexed
+      ? "已為 " + indexed + " 篇逐字稿建立語義索引（存在這台裝置），之後搜索更快。"
+      : "語義搜索完成，點結果可跳到對應段落。";
+  } catch(e){
+    renderHits([], "語義搜索失敗：" + ((e && e.message) || e) + "。可先用關鍵詞搜索。");
+  } finally {
+    btn.disabled = false; btn.textContent = "語義搜索";
+  }
+});
+
+/* ============ plan modal ============ */
+let currentPlan = "";
+document.querySelectorAll("[data-plan]").forEach((b) => {
+  b.addEventListener("click", () => {
+    currentPlan = b.dataset.plan;
+    $("planTitle").textContent = currentPlan;
+    $("planMsg").textContent = "";
+    $("planOverlay").hidden = false;
+  });
+});
+$("closePlan").addEventListener("click", () => { $("planOverlay").hidden = true; });
+$("planOverlay").addEventListener("click", (e) => {
+  if (e.target === $("planOverlay")) $("planOverlay").hidden = true;
+});
+$("planGoWorkspace").addEventListener("click", () => { $("planOverlay").hidden = true; });
+$("copyInquiry").addEventListener("click", async () => {
+  const text = "你好，我想購買聲文通" + currentPlan + "，請告訴我付款與交付方式。";
+  const ok = await copyText(text);
+  const m = $("planMsg");
+  m.textContent = ok ? "✓ 已複製，貼到私信發給作者即可。" : "複製失敗，請手動輸入：" + text;
+  m.className = "key-msg " + (ok ? "ok" : "err");
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape"){ closeSettings(); $("planOverlay").hidden = true; }
+});
+
+/* ============ init ============ */
+refreshKeyUI();
+renderLibrary();
+if (library.length){ selectedId = library[0].id; renderDetail(); }
+</script>
+</body>
+</html>
