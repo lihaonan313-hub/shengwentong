@@ -1,0 +1,1952 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<meta name="theme-color" content="#0a84ff"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="聲文通"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<style>#splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:linear-gradient(160deg,#a8e6ff,#e3dcff,#ffd9e8);transition:opacity .5s}#splash img{width:96px;height:96px;border-radius:24px;box-shadow:0 20px 50px rgba(10,80,180,.35)}#splash b{font-size:26px;color:#12233f}#splash span{color:#43597a}#installBtn{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:9998;border:0;border-radius:999px;padding:12px 18px;background:#0a84ff;color:#fff;font-weight:700;box-shadow:0 12px 30px rgba(10,132,255,.4);display:none}</style>
+<title>聲文通免費版</title>
+<style>
+  :root{
+    --ink:#12233f; --ink-2:#43597a; --ink-3:#7186a6;
+    --glass:rgba(255,255,255,.52); --glass-strong:rgba(255,255,255,.68);
+    --glass-line:rgba(255,255,255,.65); --glass-soft:rgba(255,255,255,.34);
+    --shadow:0 24px 60px rgba(31,64,128,.20), 0 4px 16px rgba(31,64,128,.12);
+    --accent:#0a84ff; --teal:#00c7be; --violet:#7d5cff; --pink:#ff6482; --red:#ff3b30;
+    --chip:rgba(255,255,255,.55);
+    --field:rgba(255,255,255,.45);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --ink:#f2f6ff; --ink-2:#c3d2ec; --ink-3:#8fa5c9;
+      --glass:rgba(24,34,58,.46); --glass-strong:rgba(30,42,70,.62);
+      --glass-line:rgba(255,255,255,.28); --glass-soft:rgba(255,255,255,.10);
+      --shadow:0 24px 60px rgba(0,0,0,.45), 0 4px 16px rgba(0,0,0,.35);
+      --chip:rgba(255,255,255,.12); --field:rgba(255,255,255,.08);
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","PingFang TC","Microsoft YaHei","Noto Sans SC",sans-serif;
+    min-height:100dvh; overflow-x:hidden;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+    background:linear-gradient(160deg,#a8e6ff 0%,#c9f2e4 30%,#e3dcff 62%,#ffd9e8 100%);
+  }
+  @media (prefers-color-scheme: dark){
+    body{background:linear-gradient(160deg,#071a33 0%,#0a2e35 34%,#1c1445 66%,#38122e 100%)}
+  }
+  /* liquid backdrop */
+  .bg{position:fixed; inset:0; overflow:hidden; z-index:0; pointer-events:none; contain:strict}
+  .blob{position:absolute; border-radius:50%; filter:blur(42px); opacity:.85; will-change:transform}
+  .b1{width:56vmax;height:56vmax;left:-18vmax;top:-22vmax;background:radial-gradient(circle at 35% 35%,#5ee7ff,#0a84ff 70%);animation:drift1 26s ease-in-out infinite alternate}
+  .b2{width:48vmax;height:48vmax;right:-16vmax;top:-10vmax;background:radial-gradient(circle at 35% 35%,#c4b5fd,#7d5cff 72%);animation:drift2 32s ease-in-out infinite alternate}
+  .b3{width:44vmax;height:44vmax;left:8vmax;bottom:-24vmax;background:radial-gradient(circle at 35% 35%,#7dffd4,#00b894 72%);animation:drift2 38s ease-in-out infinite alternate-reverse}
+  .b4{width:38vmax;height:38vmax;right:4vmax;bottom:-18vmax;background:radial-gradient(circle at 35% 35%,#ffd1a9,#ff6482 74%);animation:drift1 30s ease-in-out infinite alternate-reverse}
+  @keyframes drift1{from{transform:translate(0,0) scale(1)}to{transform:translate(6vmax,4vmax) scale(1.12)}}
+  @keyframes drift2{from{transform:translate(0,0) scale(1.08)}to{transform:translate(-5vmax,6vmax) scale(.96)}}
+  .bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.20),rgba(255,255,255,0) 40%,rgba(255,255,255,.14));}
+  @media (prefers-reduced-motion: reduce){.blob{animation:none}}
+  body.tab-hidden .blob{animation-play-state:paused}
+  @media (max-width:640px){.blob{filter:blur(34px)}.b3,.b4{display:none}}
+
+  .wrap{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:22px 18px 44px}
+  header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+  h1{font-size:clamp(30px,5vw,46px);line-height:1.12;margin:0;font-weight:800;letter-spacing:.01em}
+  h1 .grad{background:linear-gradient(92deg,#0077e6,#00a896 45%,#7d5cff);-webkit-background-clip:text;background-clip:text;color:transparent}
+  @media (prefers-color-scheme: dark){h1 .grad{background:linear-gradient(92deg,#6fd3ff,#4dffd2 45%,#c4b5fd);-webkit-background-clip:text;background-clip:text}}
+  .sub{margin:8px 0 0;color:var(--ink-2);font-size:16px;line-height:1.55}
+  .pills{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  .pill{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:999px;font-size:13.5px;font-weight:600;color:var(--ink);
+    background:var(--chip);border:1px solid var(--glass-line);backdrop-filter:blur(10px) saturate(160%);-webkit-backdrop-filter:blur(10px) saturate(160%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 6px 18px rgba(31,64,128,.12)}
+  .pill .dot{width:8px;height:8px;border-radius:50%;background:#30d158;box-shadow:0 0 8px #30d158}
+  .pill.warn .dot{background:#ff9f0a;box-shadow:0 0 8px #ff9f0a}
+
+  .glass{background:linear-gradient(150deg,var(--glass-strong),var(--glass) 55%,var(--glass-soft));
+    border:1px solid var(--glass-line);border-radius:28px;box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.6),inset 0 -1px 0 rgba(255,255,255,.18);
+    backdrop-filter:blur(16px) saturate(170%);-webkit-backdrop-filter:blur(16px) saturate(170%)}
+
+  button{font:inherit;color:inherit;cursor:pointer;border:none;background:none}
+  button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid rgba(10,132,255,.55);outline-offset:2px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:10px 18px;border-radius:999px;
+    font-size:15px;font-weight:650;background:var(--chip);border:1px solid var(--glass-line);
+    backdrop-filter:blur(10px) saturate(160%);-webkit-backdrop-filter:blur(10px) saturate(160%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 8px 22px rgba(31,64,128,.14);transition:transform .15s ease,opacity .15s ease}
+  .btn:hover{transform:translateY(-1px)} .btn:active{transform:scale(.97)}
+  .btn:disabled{opacity:.42;cursor:not-allowed;transform:none}
+  .btn.primary{background:linear-gradient(135deg,#19c2ff,#0a84ff 45%,#7d5cff);color:#fff;border-color:rgba(255,255,255,.5);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.65),0 12px 28px rgba(10,110,255,.38)}
+  .btn.danger-armed{background:linear-gradient(135deg,#ff7a6e,#ff3b30);color:#fff}
+  .btn svg{width:18px;height:18px;flex:none}
+
+  .layout{display:grid;grid-template-columns:400px 1fr;gap:20px;align-items:start}
+  @media (max-width:880px){.layout{grid-template-columns:1fr}}
+  .panel{padding:22px}
+  .panel h2{font-size:17px;margin:0 0 4px;font-weight:750}
+  .panel .hint{color:var(--ink-2);font-size:13.5px;line-height:1.6;margin:0}
+
+  /* segmented */
+  .seg{position:relative;display:grid;grid-template-columns:1fr 1fr;padding:5px;border-radius:999px;margin-bottom:22px;
+    background:var(--field);border:1px solid var(--glass-line);box-shadow:inset 0 2px 8px rgba(31,64,128,.14),inset 0 1px 0 rgba(255,255,255,.4)}
+  .seg .thumb{position:absolute;top:5px;bottom:5px;left:5px;width:calc(50% - 5px);border-radius:999px;
+    background:linear-gradient(150deg,rgba(255,255,255,.95),rgba(255,255,255,.62));
+    box-shadow:0 6px 18px rgba(31,64,128,.22),inset 0 1px 0 #fff;transition:transform .32s cubic-bezier(.34,1.4,.4,1)}
+  @media (prefers-color-scheme: dark){.seg .thumb{background:linear-gradient(150deg,rgba(255,255,255,.34),rgba(255,255,255,.16))}}
+  .seg[data-mode="upload"] .thumb{transform:translateX(100%)}
+  .seg button{position:relative;z-index:1;min-height:44px;border-radius:999px;font-size:15.5px;font-weight:700;color:var(--ink-2);transition:color .2s}
+  .seg button[aria-selected="true"]{color:var(--ink)}
+
+  /* record */
+  .record-zone{text-align:center;padding:6px 0 2px}
+  .mic-wrap{position:relative;width:132px;height:132px;margin:8px auto 4px}
+  .mic-ring{position:absolute;inset:0;border-radius:50%;border:2px solid rgba(255,255,255,.75);opacity:0;pointer-events:none}
+  .recording .mic-ring{animation:ring 1.9s ease-out infinite}
+  .recording .mic-ring.r2{animation-delay:.95s}
+  @keyframes ring{0%{transform:scale(1);opacity:.75}100%{transform:scale(1.45);opacity:0}}
+  @media (prefers-reduced-motion: reduce){.recording .mic-ring{animation:none;opacity:.5}}
+  .mic-btn{position:absolute;inset:10px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;
+    background:radial-gradient(circle at 32% 26%,rgba(255,255,255,.75),rgba(255,255,255,0) 42%),linear-gradient(145deg,#22d3ee,#0a84ff 48%,#7d5cff);
+    border:1px solid rgba(255,255,255,.65);
+    box-shadow:0 20px 42px rgba(10,110,255,.42),inset 0 2px 3px rgba(255,255,255,.8),inset 0 -10px 22px rgba(40,30,160,.35);
+    transition:transform .18s ease}
+  .mic-btn:hover{transform:scale(1.04)} .mic-btn:active{transform:scale(.96)}
+  .mic-btn svg{width:46px;height:46px;filter:drop-shadow(0 3px 8px rgba(0,40,110,.4))}
+  .recording .mic-btn{background:radial-gradient(circle at 32% 26%,rgba(255,255,255,.75),rgba(255,255,255,0) 42%),linear-gradient(145deg,#ff9a7a,#ff3b30 52%,#d81b60);
+    box-shadow:0 20px 42px rgba(255,59,48,.42),inset 0 2px 3px rgba(255,255,255,.8),inset 0 -10px 22px rgba(140,10,40,.35)}
+  .timer{font-size:34px;font-weight:750;font-variant-numeric:tabular-nums;letter-spacing:.03em;margin-top:10px}
+  .status{color:var(--ink-2);font-size:14.5px;min-height:22px;margin-top:2px;line-height:1.5}
+  .status.err{color:var(--red);font-weight:650}
+  @media (prefers-color-scheme: dark){.status.err{color:#ff8a80}}
+  .levels{display:flex;align-items:center;justify-content:center;gap:4px;height:38px;margin:12px auto 2px}
+  .levels span{width:5px;height:38px;border-radius:99px;background:linear-gradient(180deg,#22d3ee,#0a84ff,#7d5cff);opacity:.35;transform:scaleY(.16);transform-origin:center;will-change:transform}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .row.center{justify-content:center}
+  .lang-row{margin-top:18px;display:flex;align-items:center;gap:10px}
+  .lang-row label{font-size:14px;font-weight:650;color:var(--ink-2);flex:none}
+  select{flex:1;min-height:44px;border-radius:14px;padding:8px 12px;font:inherit;font-size:15px;color:var(--ink);
+    background:var(--field);border:1px solid var(--glass-line);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+  select option{color:#12233f}
+
+  /* upload */
+  .drop{border:2px dashed rgba(255,255,255,.8);border-radius:22px;padding:30px 18px;text-align:center;cursor:pointer;
+    background:var(--field);transition:background .2s,transform .2s;box-shadow:inset 0 1px 0 rgba(255,255,255,.45)}
+  @media (prefers-color-scheme: dark){.drop{border-color:rgba(255,255,255,.35)}}
+  .drop:hover,.drop.over{background:rgba(255,255,255,.62);transform:scale(1.01)}
+  @media (prefers-color-scheme: dark){.drop:hover,.drop.over{background:rgba(255,255,255,.16)}}
+  .drop svg{width:42px;height:42px;color:var(--accent)}
+  .drop .big{font-size:16.5px;font-weight:720;margin:10px 0 4px}
+  .drop .small{color:var(--ink-2);font-size:13px;line-height:1.6;margin:0}
+  .file-info{margin-top:14px;font-size:14px;line-height:1.6;word-break:break-all}
+  .file-info b{font-size:15px}
+  .file-info .meta{color:var(--ink-2)}
+  .note{margin-top:16px;padding:13px 15px;border-radius:16px;font-size:13.5px;line-height:1.65;color:var(--ink-2);
+    background:var(--field);border:1px solid var(--glass-line)}
+  .note b{color:var(--ink)}
+
+  /* player */
+  .player{margin-top:20px;padding:16px;border-radius:22px;background:var(--field);border:1px solid var(--glass-line);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.45)}
+  .player[hidden]{display:none}
+  .player .src{font-size:13px;font-weight:700;color:var(--ink-2);margin-bottom:8px;word-break:break-all}
+  #wave{width:100%;height:64px;display:block;border-radius:12px}
+  .play-row{display:flex;align-items:center;gap:12px;margin-top:10px}
+  .play-btn{width:50px;height:50px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;
+    background:radial-gradient(circle at 32% 26%,rgba(255,255,255,.7),rgba(255,255,255,0) 45%),linear-gradient(145deg,#22d3ee,#0a84ff 55%,#7d5cff);
+    border:1px solid rgba(255,255,255,.6);box-shadow:0 10px 24px rgba(10,110,255,.35),inset 0 1px 2px rgba(255,255,255,.8)}
+  .play-btn svg{width:22px;height:22px}
+  .time-label{font-size:13px;font-variant-numeric:tabular-nums;color:var(--ink-2);flex:none;min-width:86px;text-align:center}
+  input[type="range"]{flex:1;accent-color:var(--accent);min-height:36px;cursor:pointer}
+  .speed{flex:none;width:auto;padding:6px 8px;min-height:40px;font-size:13.5px;border-radius:11px}
+
+  /* transcript */
+  .t-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+  .stats{color:var(--ink-2);font-size:13.5px;font-variant-numeric:tabular-nums}
+  .segments{display:flex;flex-direction:column;gap:10px;min-height:220px}
+  .seg-item{content-visibility:auto;contain-intrinsic-size:auto 64px;display:flex;gap:11px;align-items:flex-start;padding:12px 14px;border-radius:18px;
+    background:var(--field);border:1px solid var(--glass-line);box-shadow:inset 0 1px 0 rgba(255,255,255,.45)}
+  .time-chip{flex:none;min-height:36px;padding:6px 11px;border-radius:999px;font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums;
+    color:#fff;background:linear-gradient(135deg,#19c2ff,#7d5cff);box-shadow:0 6px 14px rgba(80,90,255,.3),inset 0 1px 0 rgba(255,255,255,.6)}
+  .seg-item textarea{flex:1;border:none;background:transparent;resize:none;font:inherit;font-size:16px;line-height:1.65;color:var(--ink);
+    padding:4px 0;min-height:36px;overflow:hidden}
+  .seg-item textarea:focus{outline:none}
+  .seg-item:focus-within{border-color:rgba(10,132,255,.65);box-shadow:0 0 0 3px rgba(10,132,255,.22),inset 0 1px 0 rgba(255,255,255,.45)}
+  .del{flex:none;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--ink-3);
+    background:var(--chip);border:1px solid var(--glass-line)}
+  .del:hover{color:var(--red)} .del svg{width:16px;height:16px}
+  .interim{padding:12px 16px;border-radius:18px;font-size:16px;line-height:1.65;color:var(--ink-2);font-style:normal;
+    background:rgba(10,132,255,.10);border:1px dashed rgba(10,132,255,.45)}
+  .interim[hidden]{display:none}
+  .empty{text-align:center;padding:44px 20px;color:var(--ink-2)}
+  .empty svg{width:52px;height:52px;color:var(--accent);opacity:.75}
+  .empty .big{font-size:17px;font-weight:720;color:var(--ink);margin:12px 0 6px}
+  .empty p{margin:0;font-size:14px;line-height:1.7}
+  .add-row{margin-top:14px}
+
+
+  /* outline */
+  .outline-panel{margin-top:20px}
+  .outline-actions{display:flex;gap:8px;flex-wrap:wrap}
+  .outline-summary{padding:15px 17px;border-radius:18px;background:linear-gradient(135deg,rgba(25,194,255,.18),rgba(125,92,255,.18));border:1px solid var(--glass-line);line-height:1.75;font-size:15.5px}
+  .outline-summary b{display:block;margin-bottom:3px}
+  .outline-empty{color:var(--ink-2);line-height:1.7;padding:18px 4px 6px}
+  .major{content-visibility:auto;contain-intrinsic-size:auto 160px;margin-top:16px;padding:16px;border-radius:20px;background:var(--field);border:1px solid var(--glass-line)}
+  .major-head{display:flex;gap:10px;align-items:flex-start}
+  .major-no{flex:none;width:34px;height:34px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;background:linear-gradient(135deg,#19c2ff,#7d5cff)}
+  .major h3{margin:3px 0 0;font-size:17px;line-height:1.45;flex:1}
+  .major ul{margin:12px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:9px}
+  .major li{display:flex;gap:9px;align-items:flex-start;line-height:1.7;font-size:15px}
+  .major li::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-top:10px}
+  .major li span{flex:1}
+  .outline-time{flex:none;border-radius:999px;padding:3px 8px;font-size:12px;font-weight:700;color:var(--accent);background:var(--chip);border:1px solid var(--glass-line)}
+  .outline-meta{color:var(--ink-2);font-size:13px;margin-top:10px;line-height:1.6}
+  .ai-settings{margin-top:16px;padding:14px 16px;border-radius:18px;background:var(--field);border:1px solid var(--glass-line)}
+  .ai-settings summary{cursor:pointer;font-weight:720}
+  .ai-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .ai-grid label{font-size:13px;font-weight:650;color:var(--ink-2)}
+  .ai-grid input{display:block;width:100%;margin-top:5px;min-height:42px;border-radius:12px;padding:8px 11px;font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--glass-line)}
+  .ai-wide{grid-column:1/-1}
+  .remember{display:flex;gap:8px;align-items:center;margin-top:11px;color:var(--ink-2);font-size:13.5px}
+  @media(max-width:640px){.ai-grid{grid-template-columns:1fr}.outline-actions .btn{flex:1 1 42%}}
+
+  /* export bar */
+  .export-bar{display:flex;gap:8px;padding:10px;border-radius:999px;margin:20px auto 0;max-width:640px;flex-wrap:wrap;justify-content:center}
+  .export-bar .btn{flex:1 1 auto}
+  @media (max-width:640px){
+    .export-bar{border-radius:28px}
+    .export-bar .btn{flex:1 1 42%;padding:10px 8px;font-size:14.5px}
+  }
+  footer{margin-top:26px;text-align:center;color:var(--ink-2);font-size:13px;line-height:1.8;padding:0 8px}
+  .toast{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top,0px));transform:translate(-50%,-16px);z-index:30;
+    padding:12px 20px;border-radius:999px;font-size:14.5px;font-weight:680;color:var(--ink);opacity:0;pointer-events:none;
+    transition:opacity .25s ease,transform .25s ease;max-width:calc(100vw - 32px);text-align:center}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  [hidden]{display:none !important}
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="blob b4"></div></div>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>開口，<span class="grad">就成文。</span></h1>
+      <p class="sub">聲文通免費版 — 錄音、上傳、轉文字、導出，打開就能用。</p>
+      <div class="pills">
+        <span class="pill"><span class="dot"></span>免 Key</span>
+        <span class="pill"><span class="dot"></span>免註冊</span>
+        <span class="pill"><span class="dot"></span>Whisper 本機識別</span>
+        <span class="pill" id="supportPill"><span class="dot"></span><span id="supportText">正在檢測瀏覽器…</span></span>
+      </div>
+    </div>
+    <button class="btn" id="downloadHtml" type="button" title="下載成單個 HTML 文件，發給別人雙擊就能用">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+      下載單文件版
+    </button>
+  </header>
+
+  <div class="layout">
+    <!-- controls -->
+    <section class="glass panel" aria-label="錄音與上傳">
+      <div class="seg" id="seg" data-mode="record" role="tablist" aria-label="模式">
+        <div class="thumb" aria-hidden="true"></div>
+        <button type="button" role="tab" id="tabRecord" aria-selected="true">錄音轉文字</button>
+        <button type="button" role="tab" id="tabUpload" aria-selected="false">上傳音頻</button>
+      </div>
+
+      <div id="recordPane">
+        <div class="record-zone" id="recordZone">
+          <div class="mic-wrap">
+            <div class="mic-ring" aria-hidden="true"></div>
+            <div class="mic-ring r2" aria-hidden="true"></div>
+            <button class="mic-btn" id="micBtn" type="button" aria-label="開始錄音">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></svg>
+            </button>
+          </div>
+          <div class="timer" id="timer">00:00</div>
+          <div class="status" id="status" role="status">點麥克風，開始說話，文字即時出來</div>
+          <div class="levels" id="levels" aria-hidden="true"></div>
+          <div class="row center" style="margin-top:12px">
+            <button class="btn" id="pauseBtn" type="button" hidden>
+              <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1.4"/><rect x="14" y="4" width="4" height="16" rx="1.4"/></svg>
+              <span id="pauseLabel">暫停</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="uploadPane" hidden>
+        <div class="drop" id="drop" role="button" tabindex="0" aria-label="選擇音頻文件">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+          <p class="big">點這裡選音頻，或把文件拖進來</p>
+          <p class="small">MP3 / M4A / WAV / WebM / OGG / AAC 都可以<br>文件只留在你的設備上，不上傳到任何服務器</p>
+        </div>
+        <input type="file" id="fileInput" accept="audio/*,.mp3,.m4a,.wav,.webm,.ogg,.aac,.flac" hidden />
+        <div class="file-info" id="fileInfo" hidden></div>
+        <div class="row" style="margin-top:16px">
+          <button class="btn primary" id="uploadTranscribeBtn" type="button" disabled style="flex:1">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3" fill="currentColor" stroke="none"/></svg>
+            <span id="uploadTranscribeLabel">Whisper 直接轉文字</span>
+          </button>
+        </div>
+        <div class="note">
+          <b>Whisper 本機轉寫：</b>上傳文件直接在本機解碼轉文字，<b>不用播放、不用開揚聲器</b>，中英粵混雜自動識別。
+          首次使用需下載模型（之後緩存，離線可用），音頻不上傳任何服務器。
+        </div>
+      </div>
+
+      <div class="lang-row">
+        <label for="engine">識別引擎</label>
+        <select id="engine">
+          <option value="whisper" selected>Whisper 本機（免 Key，中英粵混雜）</option>
+          <option value="browser">瀏覽器即時識別（邊說邊出字）</option>
+        </select>
+      </div>
+      <div class="lang-row" id="modelRow">
+        <label for="model">Whisper 模型</label>
+        <select id="model">
+          <option value="Xenova/whisper-tiny">tiny · 最快（約40MB）</option>
+          <option value="Xenova/whisper-base" selected>base · 均衡推薦（約80MB）</option>
+          <option value="Xenova/whisper-small">small · 最準較慢（約250MB）</option>
+        </select>
+      </div>
+      <div id="whisperProgress" hidden style="margin-top:12px">
+        <div class="small" id="whisperProgressText" style="margin-bottom:6px">準備中…</div>
+        <div style="height:8px;border-radius:99px;background:rgba(120,150,200,.25);overflow:hidden">
+          <div id="whisperProgressBar" style="height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#22d3ee,#7d5cff);transition:width .3s"></div>
+        </div>
+      </div>
+      <div class="lang-row">
+        <label for="lang">識別語言</label>
+        <select id="lang">
+          <option value="auto" selected>中英粵混雜（自動）</option>
+          <option value="zh-CN">普通話（簡體）</option>
+          <option value="zh-TW">國語（繁體）</option>
+          <option value="yue-Hant-HK">粵語（香港）</option>
+          <option value="en-US">English (US)</option>
+        </select>
+      </div>
+
+      <div class="player" id="player" hidden>
+        <div class="src" id="playerSrc">音頻</div>
+        <canvas id="wave" width="720" height="128" aria-hidden="true"></canvas>
+        <div class="play-row">
+          <button class="play-btn" id="playBtn" type="button" aria-label="播放">
+            <svg id="playIcon" viewBox="0 0 24 24" fill="currentColor"><polygon points="7 4 20 12 7 20 7 4"/></svg>
+          </button>
+          <span class="time-label" id="timeLabel">00:00 / 00:00</span>
+          <input type="range" id="seek" min="0" max="1000" value="0" aria-label="播放進度" />
+          <select class="speed" id="speed" aria-label="播放速度">
+            <option value="0.75">0.75×</option>
+            <option value="1" selected>1×</option>
+            <option value="1.25">1.25×</option>
+            <option value="1.5">1.5×</option>
+            <option value="2">2×</option>
+          </select>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <button class="btn" id="downloadAudio" type="button" style="flex:1">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+            下載這段音頻
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- transcript -->
+    <section class="glass panel" aria-label="轉寫文字">
+      <div class="t-head">
+        <div>
+          <h2>文字稿</h2>
+          <p class="hint">每一句都能直接點進去改，點時間可跳到那句播放。</p>
+        </div>
+        <div class="stats" id="stats">0 字 · 0 段</div>
+      </div>
+      <div class="segments" id="segments" data-clean></div>
+      <div class="interim" id="interim" hidden></div>
+      <div class="empty" id="empty">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        <p class="big">還沒有文字</p>
+        <p>點左邊的麥克風開始說話，或上傳一段音頻。<br>會議記錄、課堂筆記、採訪口述，都能邊說邊成文。</p>
+      </div>
+      <div class="row add-row">
+        <button class="btn" id="addSegment" type="button">＋ 手動加一段</button>
+      </div>
+    </section>
+  </div>
+
+
+  <section class="glass panel outline-panel" aria-label="重點大綱">
+    <div class="t-head">
+      <div>
+        <h2>重點大綱</h2>
+        <p class="hint">點「智能大綱」會在你設備上跑本地生成模型（Qwen3-0.6B），把文字稿改寫成真大綱：大點標題＋凝練小點，免 Key、文字不上傳。首次需下載約355–403MB，之後緩存離線可用；手機建議連 Wi-Fi 首次下載。點時間可跳回原句。</p>
+      </div>
+      <div class="outline-actions">
+        <button class="btn primary" id="smartOutlineBtn" type="button" disabled>智能大綱 · 本地生成（免 Key）</button>
+        <button class="btn" id="outlineBtn" type="button" disabled>規則提取重點</button>
+        <button class="btn" id="aiOutlineBtn" type="button" disabled>AI 精修大綱</button>
+        <button class="btn" id="copyOutlineBtn" type="button" disabled>複製大綱</button>
+        <button class="btn" id="mdOutlineBtn" type="button" disabled>導出大綱 MD</button>
+      </div>
+    </div>
+    <div class="row" style="margin-top:12px;gap:10px;flex-wrap:wrap;align-items:center">
+      <label class="small">摘要模型
+        <select id="summaryModel">
+          <option value="gen:onnx-community/Qwen3-0.6B-ONNX-OPT" selected>生成式 Qwen3-0.6B · 約355MB（WebGPU）/403MB · 大綱最像人寫</option>
+          <option value="Xenova/bge-base-zh-v1.5">語義抽取 bge-base · 約103MB（較準的輕量版）</option>
+          <option value="Xenova/bge-small-zh-v1.5">語義抽取 bge-small · 約24MB（最快）</option>
+          <option value="Xenova/multilingual-e5-small">多語言抽取 · 約118MB（中英粵混雜）</option>
+        </select>
+      </label>
+      <span class="small">模型只在你設備運行，下載後緩存，之後離線可用；文字稿不上傳。</span>
+    </div>
+    <div id="summaryProgress" hidden style="margin-top:12px">
+      <div class="small" id="summaryProgressText" style="margin-bottom:6px">準備中…</div>
+      <div style="height:8px;border-radius:99px;background:var(--chip);overflow:hidden"><div id="summaryProgressBar" style="height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#22d3ee,#7d5cff);transition:width .3s"></div></div>
+    </div>
+    <div id="outlineResult" data-clean>
+      <div class="outline-empty">有文字稿後，這裡會自動整理成「一大點、幾小點」。</div>
+    </div>
+    <details class="ai-settings">
+      <summary>可選 AI 設定（OpenAI 相容接口）</summary>
+      <div class="ai-grid">
+        <label class="ai-wide">接口地址<input id="aiEndpoint" type="url" value="https://api.deepseek.com/chat/completions" autocomplete="off"></label>
+        <label>模型<input id="aiModel" type="text" value="deepseek-chat" autocomplete="off"></label>
+        <label>API Key<input id="aiKey" type="password" placeholder="只在點 AI 精修時使用" autocomplete="off"></label>
+      </div>
+      <label class="remember"><input id="aiRemember" type="checkbox"> 在這台設備記住設定和 Key</label>
+      <p class="outline-meta">不用填 Key：生成式模型在本機把口語稿改寫成大點小點；小點附原句編號回溯時間，查不到出處的會自動丟棄，防編造。設備跑不動生成模型時自動退回語義抽取版。下面的雲端 AI 只是可選精修。</p>
+    </details>
+  </section>
+
+  <nav class="export-bar glass" aria-label="導出">
+    <button class="btn primary" id="copyBtn" type="button" disabled>複製全文</button>
+    <button class="btn" id="txtBtn" type="button" disabled>導出 TXT</button>
+    <button class="btn" id="srtBtn" type="button" disabled>導出 SRT 字幕</button>
+    <button class="btn" id="clearBtn" type="button" disabled>清空</button>
+  </nav>
+
+  <footer>
+    免費版保留錄音、上傳、轉文字、重點大綱、導出 — 不用領 Key、不用註冊、不用付費。<br>
+    Whisper 與摘要小模型都在你設備本機運行（首次下載後緩存離線可用），免 Key；錄音、文件與文字稿只留在本機，不上傳。
+  </footer>
+</div>
+
+<div class="toast glass" id="toast" role="status"></div>
+<audio id="audio" preload="metadata"></audio>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+
+  var els = {
+    seg:$("seg"), tabRecord:$("tabRecord"), tabUpload:$("tabUpload"),
+    recordPane:$("recordPane"), uploadPane:$("uploadPane"), recordZone:$("recordZone"),
+    micBtn:$("micBtn"), timer:$("timer"), status:$("status"), levels:$("levels"),
+    pauseBtn:$("pauseBtn"), pauseLabel:$("pauseLabel"), lang:$("lang"),
+    drop:$("drop"), fileInput:$("fileInput"), fileInfo:$("fileInfo"),
+    uploadTranscribeBtn:$("uploadTranscribeBtn"), uploadTranscribeLabel:$("uploadTranscribeLabel"),
+    player:$("player"), playerSrc:$("playerSrc"), wave:$("wave"), playBtn:$("playBtn"), playIcon:$("playIcon"),
+    timeLabel:$("timeLabel"), seek:$("seek"), speed:$("speed"), downloadAudio:$("downloadAudio"),
+    segments:$("segments"), interim:$("interim"), empty:$("empty"), stats:$("stats"),
+    addSegment:$("addSegment"), copyBtn:$("copyBtn"), txtBtn:$("txtBtn"), srtBtn:$("srtBtn"), clearBtn:$("clearBtn"),
+    downloadHtml:$("downloadHtml"), toast:$("toast"), audio:$("audio"),
+    supportPill:$("supportPill"), supportText:$("supportText"), engine:$("engine"), model:$("model"), modelRow:$("modelRow"),
+    whisperProgress:$("whisperProgress"), whisperProgressText:$("whisperProgressText"), whisperProgressBar:$("whisperProgressBar"),
+    outlineBtn:$("outlineBtn"), smartOutlineBtn:$("smartOutlineBtn"), summaryModel:$("summaryModel"),
+    summaryProgress:$("summaryProgress"), summaryProgressText:$("summaryProgressText"), summaryProgressBar:$("summaryProgressBar"),
+    aiOutlineBtn:$("aiOutlineBtn"), copyOutlineBtn:$("copyOutlineBtn"), mdOutlineBtn:$("mdOutlineBtn"),
+    outlineResult:$("outlineResult"), aiEndpoint:$("aiEndpoint"), aiModel:$("aiModel"), aiKey:$("aiKey"), aiRemember:$("aiRemember")
+  };
+
+  var state = {
+    mode:"record",
+    segments:[],           // {start,end,text}
+    recording:false, paused:false,
+    recStartedAt:0, recElapsedBefore:0, timerInt:null,
+    stream:null, recorder:null, chunks:[], recMime:"", recExt:"webm",
+    analyser:null, audioCtx:null, levelRaf:null,
+    recognition:null, wantRecognition:false, recogMode:null, // "record" | "upload"
+    interimStart:null, lastFinalEnd:0,
+    audioBlob:null, audioName:"", audioExt:"webm", audioUrl:null,
+    peaks:null, uploadTranscribing:false, whisperBusy:false, clearArmed:false, clearTimer:null,
+    outline:null, outlineMode:"local", outlineTimer:null, outlineBusy:false
+  };
+
+  /* ---------- helpers ---------- */
+  function fmt(sec){
+    if(!isFinite(sec) || sec < 0) sec = 0;
+    var m = Math.floor(sec/60), s = Math.floor(sec%60);
+    return (m<10?"0":"")+m+":"+(s<10?"0":"")+s;
+  }
+  function fmtSrt(sec){
+    if(!isFinite(sec) || sec < 0) sec = 0;
+    var h = Math.floor(sec/3600), m = Math.floor(sec%3600/60), s = Math.floor(sec%60),
+        ms = Math.round((sec - Math.floor(sec))*1000);
+    if(ms === 1000){ ms = 0; s += 1; }
+    function p(n,l){ n = String(n); while(n.length < l) n = "0"+n; return n; }
+    return p(h,2)+":"+p(m,2)+":"+p(s,2)+","+p(ms,3);
+  }
+  function stamp(){
+    var d = new Date();
+    function p(n){ return (n<10?"0":"")+n; }
+    return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+"-"+p(d.getHours())+p(d.getMinutes());
+  }
+  var toastTimer = null;
+  function toast(msg){
+    els.toast.textContent = msg;
+    els.toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ els.toast.classList.remove("show"); }, 2600);
+  }
+  function setStatus(msg, isErr){
+    els.status.textContent = msg;
+    els.status.classList.toggle("err", !!isErr);
+  }
+  function downloadBlob(blob, name){
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+  }
+  function escapeHtml(s){
+    return s.replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+
+  /* ---------- support pill ---------- */
+  if(window.WebAssembly){
+    els.supportText.textContent = "Whisper 本機識別可用";
+  } else {
+    els.supportPill.classList.add("warn");
+    els.supportText.textContent = "本瀏覽器不支援 WebAssembly，Whisper 用不了";
+  }
+
+  /* ---------- mode tabs ---------- */
+  function setMode(mode){
+    if(state.recording || state.uploadTranscribing){
+      toast("先停止當前任務，再切換模式"); return;
+    }
+    state.mode = mode;
+    els.seg.dataset.mode = mode;
+    els.tabRecord.setAttribute("aria-selected", mode === "record" ? "true" : "false");
+    els.tabUpload.setAttribute("aria-selected", mode === "upload" ? "true" : "false");
+    els.recordPane.hidden = mode !== "record";
+    els.uploadPane.hidden = mode !== "upload";
+  }
+  els.tabRecord.addEventListener("click", function(){ setMode("record"); });
+  els.tabUpload.addEventListener("click", function(){ setMode("upload"); });
+
+  /* ---------- level bars ---------- */
+  var levelBars = [];
+  for(var i=0;i<18;i++){
+    var sp = document.createElement("span");
+    els.levels.appendChild(sp); levelBars.push(sp);
+  }
+  function drawLevelsIdle(){
+    levelBars.forEach(function(b, idx){
+      b.style.transform = "scaleY(" + (0.16 + Math.abs(Math.sin(idx*1.1))*0.14) + ")";
+      b.style.opacity = ".35";
+    });
+  }
+  drawLevelsIdle();
+  function startLevels(stream){
+    try{
+      state.audioCtx = state.audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      if(state.audioCtx.state === "suspended") state.audioCtx.resume();
+      var src = state.audioCtx.createMediaStreamSource(stream);
+      state.analyser = state.audioCtx.createAnalyser();
+      state.analyser.fftSize = 256;
+      src.connect(state.analyser);
+      var data = new Uint8Array(state.analyser.frequencyBinCount);
+      var lastTick = 0;
+      var tick = function(now){
+        if(!state.recording){ drawLevelsIdle(); return; }
+        if(now - lastTick < 33){ state.levelRaf = requestAnimationFrame(tick); return; }
+        lastTick = now;
+        state.analyser.getByteFrequencyData(data);
+        levelBars.forEach(function(b, idx){
+          var v = data[Math.floor(idx/levelBars.length * data.length * 0.72)] / 255;
+          b.style.transform = "scaleY(" + (0.16 + v*0.84) + ")";
+          b.style.opacity = String(0.35 + v*0.65);
+        });
+        state.levelRaf = requestAnimationFrame(tick);
+      };
+      tick();
+    }catch(e){ /* level meter is decorative */ }
+  }
+
+  /* ---------- timer ---------- */
+  function recElapsed(){
+    var base = state.recElapsedBefore;
+    if(state.recording && !state.paused) base += (Date.now() - state.recStartedAt)/1000;
+    return base;
+  }
+  function startTimer(){
+    stopTimer();
+    state.timerInt = setInterval(function(){ els.timer.textContent = fmt(recElapsed()); }, 500);
+  }
+  function stopTimer(){ if(state.timerInt) clearInterval(state.timerInt); state.timerInt = null; }
+
+  /* ---------- speech recognition ---------- */
+  function currentTimeForSegment(){
+    if(state.recogMode === "upload") return els.audio.currentTime || 0;
+    return recElapsed();
+  }
+  function startRecognition(mode){
+    if(!SR) return false;
+    stopRecognition(true);
+    var rec = new SR();
+    rec.lang = els.lang.value === "auto" ? "zh-CN" : els.lang.value;
+    rec.continuous = true;
+    rec.interimResults = true;
+    rec.maxAlternatives = 1;
+    state.recognition = rec;
+    state.recogMode = mode;
+    state.wantRecognition = true;
+    state.interimStart = null;
+
+    rec.onresult = function(ev){
+      var interim = "";
+      for(var i = ev.resultIndex; i < ev.results.length; i++){
+        var res = ev.results[i];
+        var text = res[0].transcript.trim();
+        if(res.isFinal){
+          if(text){
+            var end = currentTimeForSegment();
+            var start = state.interimStart !== null ? state.interimStart : Math.max(state.lastFinalEnd, end - 2);
+            if(start > end) start = end;
+            addSegment(start, Math.max(end, start + 0.4), text);
+            state.lastFinalEnd = end;
+          }
+          state.interimStart = null;
+        } else {
+          if(state.interimStart === null) state.interimStart = currentTimeForSegment();
+          interim += text;
+        }
+      }
+      if(interim){
+        els.interim.hidden = false;
+        els.interim.textContent = interim + " …";
+      } else {
+        els.interim.hidden = true;
+        els.interim.textContent = "";
+      }
+    };
+    rec.onerror = function(ev){
+      if(ev.error === "no-speech" || ev.error === "aborted") return;
+      if(ev.error === "not-allowed" || ev.error === "service-not-allowed"){
+        state.wantRecognition = false;
+        if(mode === "record") setStatus("麥克風權限被拒絕。請在瀏覽器地址欄允許麥克風，再點一次。", true);
+        else toast("麥克風權限被拒絕，無法邊播邊聽寫");
+      } else if(ev.error === "network"){
+        setStatus("識別服務連不上（瀏覽器免費識別需要網絡）。錄音仍在繼續，檢查網絡後可重新開始。", true);
+      } else if(ev.error === "audio-capture"){
+        state.wantRecognition = false;
+        setStatus("找不到麥克風，請檢查設備後再試。", true);
+      }
+    };
+    rec.onend = function(){
+      els.interim.hidden = true;
+      // Chrome stops after silence; restart while the user still wants it.
+      if(state.wantRecognition && state.recognition === rec){
+        setTimeout(function(){
+          if(state.wantRecognition && state.recognition === rec){
+            try{ rec.start(); }catch(e){ /* already running */ }
+          }
+        }, 250);
+      }
+    };
+    try{ rec.start(); return true; }
+    catch(e){ return false; }
+  }
+  function stopRecognition(silent){
+    state.wantRecognition = false;
+    if(state.recognition){
+      var rec = state.recognition;
+      state.recognition = null;
+      try{ rec.onend = null; rec.stop(); }catch(e){}
+    }
+    els.interim.hidden = true;
+    els.interim.textContent = "";
+    if(!silent) state.recogMode = null;
+  }
+
+  /* ---------- segments ---------- */
+  function addSegment(start, end, text){
+    state.segments.push({start:start, end:end, text:text});
+    renderSegments();
+    var items = els.segments.children;
+    if(items.length) items[items.length-1].scrollIntoView({block:"nearest"});
+  }
+  function autoGrow(ta){
+    ta.style.height = "auto";
+    ta.style.height = Math.max(36, ta.scrollHeight) + "px";
+  }
+  function renderSegments(){
+    els.segments.innerHTML = "";
+    var frag = document.createDocumentFragment();
+    state.segments.forEach(function(seg, idx){
+      var item = document.createElement("div");
+      item.className = "seg-item";
+      var chip = document.createElement("button");
+      chip.type = "button"; chip.className = "time-chip";
+      chip.textContent = fmt(seg.start);
+      chip.title = "跳到這句播放";
+      chip.addEventListener("click", function(){
+        if(els.audio.src){
+          els.audio.currentTime = Math.max(0, seg.start);
+          els.audio.play();
+        } else {
+          toast("還沒有可播放的音頻");
+        }
+      });
+      var ta = document.createElement("textarea");
+      ta.value = seg.text; ta.rows = 1;
+      ta.setAttribute("aria-label", "第 " + (idx+1) + " 段文字");
+      ta.addEventListener("input", function(){
+        seg.text = ta.value; autoGrow(ta); updateStats();
+      });
+      var del = document.createElement("button");
+      del.type = "button"; del.className = "del";
+      del.setAttribute("aria-label", "刪除這段");
+      del.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+      del.addEventListener("click", function(){
+        state.segments.splice(idx, 1); renderSegments();
+      });
+      item.appendChild(chip); item.appendChild(ta); item.appendChild(del);
+      frag.appendChild(item);
+    });
+    els.segments.appendChild(frag);
+    els.segments.querySelectorAll("textarea").forEach(autoGrow);
+    els.empty.hidden = state.segments.length > 0;
+    updateStats();
+  }
+  function fullText(){
+    return state.segments.map(function(s){ return s.text.trim(); }).filter(Boolean).join("\n");
+  }
+  function updateStats(){
+    var text = fullText().replace(/\s/g, "");
+    els.stats.textContent = text.length + " 字 · " + state.segments.length + " 段";
+    var has = state.segments.length > 0 && text.length > 0;
+    els.copyBtn.disabled = !has;
+    els.txtBtn.disabled = !has;
+    els.srtBtn.disabled = !has;
+    els.clearBtn.disabled = state.segments.length === 0;
+    els.outlineBtn.disabled = !has || state.outlineBusy;
+    els.smartOutlineBtn.disabled = !has || state.outlineBusy;
+    els.aiOutlineBtn.disabled = !has || state.outlineBusy;
+    if(has) scheduleOutline();
+    else { state.outline = null; renderOutline(); }
+  }
+  els.addSegment.addEventListener("click", function(){
+    var t = els.audio.src ? (els.audio.currentTime || 0) : recElapsed();
+    addSegment(t, t + 2, "");
+    var tas = els.segments.querySelectorAll("textarea");
+    if(tas.length) tas[tas.length-1].focus();
+  });
+
+  /* ---------- recording ---------- */
+  function pickMime(){
+    if(!window.MediaRecorder) return "";
+    var candidates = ["audio/webm;codecs=opus","audio/webm","audio/mp4","audio/ogg;codecs=opus","audio/aac"];
+    for(var i=0;i<candidates.length;i++){
+      if(MediaRecorder.isTypeSupported(candidates[i])) return candidates[i];
+    }
+    return "";
+  }
+  function extForMime(mime){
+    if(mime.indexOf("mp4") > -1 || mime.indexOf("aac") > -1) return "m4a";
+    if(mime.indexOf("ogg") > -1) return "ogg";
+    return "webm";
+  }
+
+  function startRecording(){
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+      setStatus("這個瀏覽器打不開麥克風。請用 Chrome / Edge / Safari 打開本頁再試。", true);
+      return;
+    }
+    setStatus("正在請求麥克風權限…");
+    navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true, noiseSuppression:true}})
+    .then(function(stream){
+      state.stream = stream;
+      state.chunks = [];
+      state.recMime = pickMime();
+      state.recExt = extForMime(state.recMime);
+      if(window.MediaRecorder){
+        try{
+          state.recorder = state.recMime ? new MediaRecorder(stream, {mimeType:state.recMime}) : new MediaRecorder(stream);
+          state.recorder.ondataavailable = function(e){ if(e.data && e.data.size) state.chunks.push(e.data); };
+          state.recorder.onstop = finishRecordingFile;
+          state.recorder.start(250);
+        }catch(e){ state.recorder = null; }
+      }
+      state.recording = true; state.paused = false;
+      state.recElapsedBefore = 0; state.recStartedAt = Date.now(); state.lastFinalEnd = 0;
+      els.recordZone.classList.add("recording");
+      els.micBtn.setAttribute("aria-label", "停止錄音");
+      els.pauseBtn.hidden = false;
+      els.pauseLabel.textContent = "暫停";
+      els.timer.textContent = "00:00";
+      startTimer(); startLevels(stream);
+      if(els.engine.value === "whisper"){
+        setStatus("錄音中 — 停止後由 Whisper 本機轉寫，點麥克風停止");
+      } else if(SR){
+        startRecognition("record");
+        setStatus("錄音中 — 正在邊說邊出字，點麥克風停止");
+      } else {
+        setStatus("錄音中（本瀏覽器無即時識別，只保存音頻），點麥克風停止");
+      }
+    })
+    .catch(function(err){
+      if(err && (err.name === "NotAllowedError" || err.name === "SecurityError")){
+        setStatus("麥克風權限被拒絕。請允許麥克風權限，或換 Chrome / Safari 打開。", true);
+      } else if(err && err.name === "NotFoundError"){
+        setStatus("找不到麥克風設備。", true);
+      } else {
+        setStatus("打不開麥克風：" + (err && err.message ? err.message : "未知錯誤"), true);
+      }
+    });
+  }
+
+  function finishRecordingFile(){
+    if(state.chunks.length){
+      var blob = new Blob(state.chunks, {type: state.recMime || "audio/webm"});
+      setAudio(blob, "我的錄音", state.recExt);
+      if(els.engine.value === "whisper") transcribeWithWhisper(blob);
+    }
+    state.chunks = [];
+  }
+
+  function stopRecording(){
+    state.recElapsedBefore = recElapsed();
+    state.recording = false; state.paused = false;
+    stopRecognition();
+    stopTimer();
+    els.timer.textContent = fmt(state.recElapsedBefore);
+    els.recordZone.classList.remove("recording");
+    els.micBtn.setAttribute("aria-label", "開始錄音");
+    els.pauseBtn.hidden = true;
+    if(state.levelRaf) cancelAnimationFrame(state.levelRaf);
+    drawLevelsIdle();
+    if(state.recorder && state.recorder.state !== "inactive"){
+      try{ state.recorder.stop(); }catch(e){ finishRecordingFile(); }
+    } else {
+      finishRecordingFile();
+    }
+    if(state.stream){
+      state.stream.getTracks().forEach(function(t){ t.stop(); });
+      state.stream = null;
+    }
+    setStatus(state.segments.length ? "已停止。可以改文字、回放，或用下方按鈕導出。" : "已停止。再點麥克風可以繼續錄。");
+  }
+
+  els.micBtn.addEventListener("click", function(){
+    if(state.uploadTranscribing){ toast("正在轉上傳文件，先停止那邊"); return; }
+    if(state.recording) stopRecording(); else startRecording();
+  });
+
+  els.pauseBtn.addEventListener("click", function(){
+    if(!state.recording) return;
+    if(!state.paused){
+      state.recElapsedBefore = recElapsed();
+      state.paused = true;
+      stopRecognition();
+      if(state.recorder && state.recorder.state === "recording" && state.recorder.pause){
+        try{ state.recorder.pause(); }catch(e){}
+      }
+      els.pauseLabel.textContent = "繼續";
+      els.recordZone.classList.remove("recording");
+      setStatus("已暫停，點「繼續」接著說");
+    } else {
+      state.paused = false;
+      state.recStartedAt = Date.now();
+      if(state.recorder && state.recorder.state === "paused" && state.recorder.resume){
+        try{ state.recorder.resume(); }catch(e){}
+      }
+      if(els.engine.value !== "whisper" && SR) startRecognition("record");
+      els.pauseLabel.textContent = "暫停";
+      els.recordZone.classList.add("recording");
+      setStatus("錄音中 — 正在邊說邊出字，點麥克風停止");
+    }
+  });
+
+  els.engine.addEventListener("change", function(){
+    var w = els.engine.value === "whisper";
+    els.modelRow.hidden = !w;
+    els.uploadTranscribeLabel.textContent = w ? "Whisper 直接轉文字" : "邊播邊轉文字";
+    toast(w ? "Whisper 本機引擎：免 Key，中英粵混雜" : "瀏覽器即時識別：邊說邊出字");
+  });
+
+  /* ---------- Whisper 本機轉寫 ---------- */
+  function whisperProgress(pct, text){
+    els.whisperProgress.hidden = false;
+    if(pct != null) els.whisperProgressBar.style.width = Math.max(0, Math.min(100, pct)) + "%";
+    if(text) els.whisperProgressText.textContent = text;
+  }
+  function transcribeWithWhisper(blob){
+    if(state.whisperBusy){ toast("Whisper 正在轉寫，請稍等"); return; }
+    if(!window.SWTWhisper){ toast("Whisper 引擎載入中，請稍等再試"); return; }
+    state.whisperBusy = true;
+    els.uploadTranscribeBtn.disabled = true;
+    whisperProgress(2, "準備 Whisper 模型…（首次需下載，之後緩存離線可用）");
+    setStatus("Whisper 本機轉寫中…");
+    window.SWTWhisper.transcribeBlob(blob, {
+      model: els.model.value,
+      language: els.lang.value,
+      onProgress: function(pct, text){ whisperProgress(pct, text); }
+    }).then(function(result){
+      var chunks = (result && result.chunks && result.chunks.length) ? result.chunks
+        : [{timestamp:[0,0], text:(result && result.text) || ""}];
+      state.segments = [];
+      chunks.forEach(function(c){
+        var t = (c.text || "").trim();
+        if(!t) return;
+        var ts = c.timestamp || [0,0];
+        state.segments.push({start: ts[0] || 0, end: ts[1] || ts[0] || 0, text: t});
+      });
+      renderSegments();
+      whisperProgress(100, "轉寫完成");
+      setTimeout(function(){ els.whisperProgress.hidden = true; }, 1600);
+      setStatus(state.segments.length ? "Whisper 轉寫完成。可以改文字、回放，或導出。" : "Whisper 沒識別到語音，換個模型或檢查音頻。");
+      toast(state.segments.length ? "Whisper 轉寫完成" : "沒識別到語音");
+    }).catch(function(err){
+      whisperProgress(0, "轉寫失敗");
+      setStatus("Whisper 轉寫失敗：" + (err && err.message ? err.message : err) + "（首次下載模型需網絡）", true);
+      toast("Whisper 轉寫失敗，請檢查網絡後重試");
+    }).then(function(){
+      state.whisperBusy = false;
+      els.uploadTranscribeBtn.disabled = !state.audioBlob;
+    });
+  }
+
+  els.lang.addEventListener("change", function(){
+    if(state.wantRecognition && state.recogMode){
+      startRecognition(state.recogMode);
+      toast("已切換識別語言");
+    }
+  });
+
+  /* ---------- audio player + waveform ---------- */
+  function setAudio(blob, name, ext){
+    state.audioBlob = blob; state.audioName = name; state.audioExt = ext;
+    if(state.audioUrl) URL.revokeObjectURL(state.audioUrl);
+    state.audioUrl = URL.createObjectURL(blob);
+    els.audio.src = state.audioUrl;
+    els.player.hidden = false;
+    els.playerSrc.textContent = name;
+    els.seek.value = 0;
+    drawWaveform(blob);
+  }
+  function drawWaveform(blob){
+    var canvas = els.wave, ctx = canvas.getContext("2d");
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    blob.arrayBuffer().then(function(buf){
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if(!AC) return;
+      var ac = state.audioCtx || new AC();
+      return ac.decodeAudioData(buf.slice(0)).then(function(audioBuf){
+        var ch = audioBuf.getChannelData(0);
+        var bars = 90, peaks = [];
+        var per = Math.floor(ch.length / bars) || 1;
+        for(var i=0;i<bars;i++){
+          var max = 0;
+          for(var j=0;j<per;j+=Math.max(1,Math.floor(per/60))){
+            var v = Math.abs(ch[i*per+j] || 0);
+            if(v > max) max = v;
+          }
+          peaks.push(max);
+        }
+        state.peaks = peaks;
+        paintWave(0);
+      });
+    }).catch(function(){ /* waveform optional */ });
+  }
+  function paintWave(progress){
+    if(!state.peaks) return;
+    var canvas = els.wave, ctx = canvas.getContext("2d");
+    var W = canvas.width, H = canvas.height, bars = state.peaks.length;
+    var bw = W / bars;
+    ctx.clearRect(0,0,W,H);
+    for(var i=0;i<bars;i++){
+      var h = Math.max(5, state.peaks[i] * (H - 14));
+      var x = i*bw + bw*0.22, w = bw*0.56, y = (H - h)/2;
+      var played = (i / bars) <= progress;
+      var grad = ctx.createLinearGradient(0,y,0,y+h);
+      if(played){ grad.addColorStop(0,"#22d3ee"); grad.addColorStop(1,"#7d5cff"); }
+      else { grad.addColorStop(0,"rgba(120,150,200,.55)"); grad.addColorStop(1,"rgba(120,150,200,.35)"); }
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      if(ctx.roundRect) ctx.roundRect(x,y,w,h,w/2); else ctx.rect(x,y,w,h);
+      ctx.fill();
+    }
+  }
+  els.wave.addEventListener("click", function(e){
+    if(!els.audio.duration) return;
+    var rect = els.wave.getBoundingClientRect();
+    var ratio = (e.clientX - rect.left) / rect.width;
+    els.audio.currentTime = Math.max(0, Math.min(1, ratio)) * els.audio.duration;
+  });
+  function syncPlayIcon(){
+    els.playIcon.innerHTML = els.audio.paused
+      ? '<polygon points="7 4 20 12 7 20 7 4"/>'
+      : '<rect x="6" y="4" width="4" height="16" rx="1.4"/><rect x="14" y="4" width="4" height="16" rx="1.4"/>';
+    els.playBtn.setAttribute("aria-label", els.audio.paused ? "播放" : "暫停");
+  }
+  els.playBtn.addEventListener("click", function(){
+    if(els.audio.paused) els.audio.play(); else els.audio.pause();
+  });
+  els.audio.addEventListener("play", syncPlayIcon);
+  els.audio.addEventListener("pause", syncPlayIcon);
+  els.audio.addEventListener("loadedmetadata", function(){
+    els.timeLabel.textContent = fmt(0) + " / " + fmt(els.audio.duration);
+  });
+  els.audio.addEventListener("timeupdate", function(){
+    var d = els.audio.duration || 0, t = els.audio.currentTime || 0;
+    els.timeLabel.textContent = fmt(t) + " / " + fmt(d);
+    if(d) els.seek.value = Math.round(t/d*1000);
+    paintWave(d ? t/d : 0);
+  });
+  els.audio.addEventListener("ended", function(){
+    syncPlayIcon();
+    if(state.uploadTranscribing){
+      setTimeout(stopUploadTranscribe, 900);
+    }
+  });
+  els.seek.addEventListener("input", function(){
+    if(els.audio.duration) els.audio.currentTime = els.seek.value/1000 * els.audio.duration;
+  });
+  els.speed.addEventListener("change", function(){
+    els.audio.playbackRate = parseFloat(els.speed.value);
+  });
+  els.downloadAudio.addEventListener("click", function(){
+    if(!state.audioBlob){ toast("還沒有音頻"); return; }
+    var base = state.audioName.replace(/\.[^.]+$/, "") || "聲文通錄音";
+    downloadBlob(state.audioBlob, base + "-" + stamp() + "." + state.audioExt);
+    toast("音頻已下載");
+  });
+
+  /* ---------- upload ---------- */
+  function handleFile(file){
+    if(!file) return;
+    if(file.type && file.type.indexOf("audio") !== 0 && !/\.(mp3|m4a|wav|webm|ogg|aac|flac)$/i.test(file.name)){
+      toast("這不是音頻文件，請選 MP3 / M4A / WAV 等音頻");
+      return;
+    }
+    var ext = (file.name.split(".").pop() || "mp3").toLowerCase();
+    setAudio(file, file.name, ext);
+    els.fileInfo.hidden = false;
+    els.fileInfo.innerHTML = "<b>" + escapeHtml(file.name) + "</b><br><span class=\"meta\">" +
+      (file.size/1024/1024).toFixed(2) + " MB · 已載入，可先播放確認</span>";
+    els.uploadTranscribeBtn.disabled = false;
+    var onMeta = function(){
+      els.fileInfo.innerHTML = "<b>" + escapeHtml(file.name) + "</b><br><span class=\"meta\">" +
+        (file.size/1024/1024).toFixed(2) + " MB · 時長 " + fmt(els.audio.duration) + "</span>";
+      els.audio.removeEventListener("loadedmetadata", onMeta);
+    };
+    els.audio.addEventListener("loadedmetadata", onMeta);
+  }
+  els.drop.addEventListener("click", function(){ els.fileInput.click(); });
+  els.drop.addEventListener("keydown", function(e){
+    if(e.key === "Enter" || e.key === " "){ e.preventDefault(); els.fileInput.click(); }
+  });
+  els.fileInput.addEventListener("change", function(){
+    handleFile(els.fileInput.files[0]);
+    els.fileInput.value = "";
+  });
+  ["dragenter","dragover"].forEach(function(ev){
+    els.drop.addEventListener(ev, function(e){ e.preventDefault(); els.drop.classList.add("over"); });
+  });
+  ["dragleave","drop"].forEach(function(ev){
+    els.drop.addEventListener(ev, function(e){ e.preventDefault(); els.drop.classList.remove("over"); });
+  });
+  els.drop.addEventListener("drop", function(e){
+    var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    handleFile(f);
+  });
+
+  function stopUploadTranscribe(){
+    if(!state.uploadTranscribing) return;
+    state.uploadTranscribing = false;
+    stopRecognition();
+    els.audio.pause();
+    els.uploadTranscribeLabel.textContent = "邊播邊轉文字";
+    toast("轉寫結束，文字在右邊，可修改後導出");
+  }
+  els.uploadTranscribeBtn.addEventListener("click", function(){
+    if(state.uploadTranscribing){ stopUploadTranscribe(); return; }
+    if(!state.audioBlob){ toast("先選一個音頻文件"); return; }
+    if(els.engine.value === "whisper"){ transcribeWithWhisper(state.audioBlob); return; }
+    if(!SR){ toast("本瀏覽器不支援即時識別，請用 Whisper 引擎"); return; }
+    if(state.recording){ toast("正在錄音，先停止錄音"); return; }
+    navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
+      stream.getTracks().forEach(function(t){ t.stop(); });
+      state.uploadTranscribing = true;
+      state.lastFinalEnd = els.audio.currentTime || 0;
+      els.uploadTranscribeLabel.textContent = "停止轉寫";
+      els.audio.playbackRate = parseFloat(els.speed.value);
+      startRecognition("upload");
+      els.audio.play();
+      toast("邊播邊聽寫中：開揚聲器、勿戴耳機、保持安靜");
+    }).catch(function(){
+      toast("需要麥克風權限才能邊播邊聽寫，請允許後再試");
+    });
+  });
+
+
+  /* ---------- outline: local rules + optional AI ---------- */
+  var OUTLINE_CUE = /(重要|必須|必须|需要|決定|决定|結論|结论|負責|负责|完成|提交|截止|風險|风险|問題|问题|目標|目标|計劃|计划|安排|確認|确认|注意|下一步|待辦|待办|跟進|跟进|deadline|must|need|decide|action)/i;
+  var OUTLINE_MARKER = /^(第[一二三四五六七八九十百\d]+[點点項项部分章節节]|首先|其次|然後|然后|接下來|接下来|另外|最後|最后|總結|总结|關於|关于|第一|第二|第三|第四|第五|一是|二是|三是|四是|先講|先讲|再講|再讲|先說|先说|再說|再说|但是|不過|不过)/;
+  var OUTLINE_STOP = "我們你们他们這個这个那個那个就是可以沒有没有因為因为所以但是如果已經已经進行进行一個一个一些什麼什么怎麼怎么這樣这样那樣那样還有还有或者以及對於对于通過通过需要應該应该可能比較比较真的覺得觉得知道現在现在時候时候東西东西事情方面問題问题工作人員人员大家今天明天昨天上午下午晚上開始开始結束结束";
+  function outlineSentences(){
+    var out=[];
+    state.segments.forEach(function(seg,segIdx){
+      var text=(seg.text||"").replace(/\s+/g," ").trim();
+      if(!text) return;
+      var parts=text.match(/[^。！？!?；;\n]+[。！？!?；;]?/g)||[text];
+      var expanded=[];
+      parts.forEach(function(part){
+        part=part.trim();
+        while(part.length>110){
+          var cut=Math.max(part.lastIndexOf("，",110),part.lastIndexOf(",",110),part.lastIndexOf("、",110));
+          if(cut<35) cut=110;
+          expanded.push(part.slice(0,cut+1)); part=part.slice(cut+1).trim();
+        }
+        if(part) expanded.push(part);
+      });
+      var clauseSplit=[];
+      expanded.forEach(function(part){
+        if(part.length>42){
+          part.split(/(?=[，,](?:但是|不過|不过|最後|最后|另外|接下來|接下来|然後|然后|再講|再讲))/).forEach(function(c){
+            c=c.replace(/^[，,]/,"").trim(); if(c)clauseSplit.push(c);
+          });
+        } else clauseSplit.push(part);
+      });
+      expanded=clauseSplit;
+      expanded.forEach(function(part,i){
+        if(part.replace(/[^\u4e00-\u9fffA-Za-z0-9]/g,"").length<3) return;
+        out.push({text:part,start:seg.start||0,end:seg.end||seg.start||0,seg:segIdx,idx:out.length,firstInSeg:i===0});
+      });
+    });
+    return out;
+  }
+  function outlineGrams(text){
+    var grams=[], clean=text.replace(/[^\u4e00-\u9fffA-Za-z0-9]/g,"");
+    [2,3].forEach(function(n){
+      for(var i=0;i+n<=clean.length;i++){
+        var g=clean.slice(i,i+n);
+        if(/^\d+$/.test(g)) continue;
+        if(OUTLINE_STOP.indexOf(g)>-1) continue;
+        grams.push(g);
+      }
+    });
+    (text.toLowerCase().match(/[a-z][a-z0-9-]{2,}/g)||[]).forEach(function(w){grams.push(w);});
+    return grams;
+  }
+  function outlineKeywordScores(sentences){
+    var freq={};
+    sentences.forEach(function(s){
+      var seen={};
+      outlineGrams(s.text).forEach(function(g){ if(!seen[g]){seen[g]=1;freq[g]=(freq[g]||0)+1;} });
+    });
+    return freq;
+  }
+  function outlineTopKeywords(sentences,freq,limit){
+    var local={};
+    sentences.forEach(function(s){
+      var seen={};
+      outlineGrams(s.text).forEach(function(g){ if(!seen[g]){seen[g]=1;local[g]=(local[g]||0)+1;} });
+    });
+    return Object.keys(local).filter(function(g){return (freq[g]||0)>=2 || sentences.length<=3;})
+      .sort(function(a,b){
+        var sa=(local[a]*2+(freq[a]||0))*(a.length===3?1.25:1);
+        var sb=(local[b]*2+(freq[b]||0))*(b.length===3?1.25:1);
+        return sb-sa || b.length-a.length;
+      }).filter(function(g,i,arr){
+        return !arr.slice(0,i).some(function(x){return x.indexOf(g)>-1||g.indexOf(x)>-1;});
+      }).slice(0,limit||3);
+  }
+  function outlineSentenceScore(s,freq,total){
+    var score=0, seen={};
+    outlineGrams(s.text).forEach(function(g){
+      if(seen[g])return; seen[g]=1;
+      if(freq[g]>=2) score+=Math.min(freq[g],5)*(g.length===3?1.3:1);
+    });
+    if(OUTLINE_CUE.test(s.text)) score+=8;
+    if(OUTLINE_MARKER.test(s.text)) score+=5;
+    if(/\d|%|元|萬|万|月|日|號|号|點|点/.test(s.text)) score+=3;
+    if(s.text.length>=16&&s.text.length<=95) score+=4;
+    if(s.text.length>130) score-=4;
+    if(s.idx===0||s.idx===total-1) score+=2;
+    return score;
+  }
+  function outlineCleanTitle(text){
+    return text.replace(OUTLINE_MARKER,"").replace(/^[：:，,、\s]+/,"").replace(/^(是|為|为|講|讲|談|谈)/,"")
+      .split(/[。！？!?；;，,]/)[0].trim().slice(0,30);
+  }
+  function outlineGroups(sentences){
+    if(sentences.length<=2) return [sentences];
+    var markerIdx=sentences.map(function(s,i){return OUTLINE_MARKER.test(s.text)?i:-1;}).filter(function(i){return i>=0;});
+    if(markerIdx.length>=2){
+      var groups=[], start=0;
+      markerIdx.forEach(function(idx){
+        if(idx>start && idx-start>=1){groups.push(sentences.slice(start,idx));start=idx;}
+      });
+      groups.push(sentences.slice(start));
+      groups=groups.filter(function(g){return g.length;});
+      // merge tiny tail/head groups
+      var merged=[];
+      groups.forEach(function(g){
+        if(g.length===1&&merged.length&&g[0].text.length<25) merged[merged.length-1]=merged[merged.length-1].concat(g);
+        else merged.push(g);
+      });
+      if(merged.length>=2&&merged.length<=8) return merged;
+    }
+    var totalChars=sentences.reduce(function(a,s){return a+s.text.length;},0);
+    var targetMajors=Math.max(1,Math.min(6,Math.round(Math.sqrt(sentences.length/1.7))));
+    if(totalChars<180) targetMajors=1;
+    else if(totalChars<420) targetMajors=Math.min(targetMajors,2);
+    else if(totalChars<900) targetMajors=Math.min(targetMajors,4);
+    var target=totalChars/targetMajors, groups2=[], cur=[], curChars=0;
+    sentences.forEach(function(s,i){
+      cur.push(s);curChars+=s.text.length;
+      if(groups2.length>=targetMajors-1||i===sentences.length-1)return;
+      var next=sentences[i+1];
+      var boundary=0;
+      if(OUTLINE_MARKER.test(next.text))boundary+=5;
+      if(next.seg!==s.seg)boundary+=2;
+      if((next.start||0)-(s.end||0)>4)boundary+=3;
+      var a=outlineGrams(s.text), b=outlineGrams(next.text);
+      var overlap=a.filter(function(g){return b.indexOf(g)>-1;}).length;
+      if(overlap===0)boundary+=2;
+      if(curChars>=target&&boundary>=2){groups2.push(cur);cur=[];curChars=0;}
+      else if(curChars>=target*1.45){groups2.push(cur);cur=[];curChars=0;}
+    });
+    if(cur.length)groups2.push(cur);
+    return groups2;
+  }
+
+  var OUTLINE_FILLER = /(嗯+|啊+|呃+|哦+|唉|那個|那个|就是說|就是说|怎麼說呢|怎么说呢|你知道嗎|你知道吗|我覺得吧|我觉得吧|其實吧|其实吧|反正就是|然後呢|然后呢|接下來呢|接下来呢|係咁嘅|系咁嘅|即係|即系|咁樣|咁样|嗰個|嗰个|呢個|呢个|啦|喇|囉|啰|㗎|嘅話|嘅话)/g;
+  function outlineCleanSpeech(text){
+    var t = String(text||"").replace(OUTLINE_FILLER,"")
+      .replace(/^(然後|然后|接下來|接下来|另外|還有|还有|就是|其實|其实|反正|所以說|所以说)[，,、\s]*/,"")
+      .replace(/\s+/g," ").replace(/([，,、])\1+/g,"$1").replace(/^[，,、；;：:\s]+/,"").trim();
+    return t;
+  }
+  function outlineCompress(text, freq){
+    var t = outlineCleanSpeech(text).replace(/[。；;]+$/,"");
+    if(t.length <= 58) return t;
+    var clauses = t.split(/[，,；;、]/).map(function(c){return c.trim();}).filter(function(c){return c.length>=4;});
+    if(clauses.length < 2) return t.slice(0,58);
+    var scored = clauses.map(function(c,i){
+      var sc = 0, seen = {};
+      outlineGrams(c).forEach(function(g){ if(!seen[g]){seen[g]=1; if((freq[g]||0)>=2) sc += Math.min(freq[g],5);} });
+      if(OUTLINE_CUE.test(c)) sc += 10;
+      if(/\d|%|元|萬|万|月|日|號|号/.test(c)) sc += 5;
+      if(i===0) sc += 3;
+      if(c.length>=8 && c.length<=34) sc += 3;
+      return {c:c, i:i, sc:sc};
+    }).sort(function(a,b){return b.sc-a.sc;});
+    var picked = [], len = 0;
+    scored.forEach(function(x){
+      if(picked.length>=3 || len + x.c.length > 62) return;
+      picked.push(x); len += x.c.length;
+    });
+    picked.sort(function(a,b){return a.i-b.i;});
+    return picked.map(function(x){return x.c;}).join("，");
+  }
+  function outlineMakeTitle(group, freq, ranked){
+    for(var i=0;i<group.length;i++){
+      var t=outlineCleanSpeech(group[i].text);
+      var m=t.match(/(?:講|讲|說|说|談|谈|關於|关于)(?:一下|一吓)?([^，。；;、]{2,14})/);
+      if(m){
+        var topic=m[1].replace(/^(一下|这个|這個|那个|那個)/,"").trim();
+        if(topic.length>=2 && !/^(一下|这个|這個)$/.test(topic)) return topic.slice(0,16);
+      }
+    }
+    var kws=outlineTopKeywords(group,freq,3).filter(function(g){
+      return g.length>=2 && !/(完成|安排|需要|已经|已經|个月|個月|那个|那個|这个|這個|但是|最后|最後|讲预|講預|嗯|呢|啊|就是|已经|已經)/.test(g);
+    });
+    var cue=group.find(function(x){return OUTLINE_CUE.test(x.text);});
+    if(kws.length>=2){
+      var title=kws.slice(0,2).join("");
+      if(cue && /(問題|问题|風險|风险)/.test(cue.text) && title.indexOf("問題")<0 && title.indexOf("问题")<0) title+="問題";
+      else if(cue && /(決定|决定|結論|结论)/.test(cue.text)) title+="決定";
+      else if(cue && /(計劃|计划|安排|下一步)/.test(cue.text)) title+="安排";
+      else if(cue && /(進度|进度|完成)/.test(cue.text)) title+="進度";
+      return title.slice(0,16);
+    }
+    if(kws.length===1) return kws[0];
+    return outlineCompress(ranked[0].text,freq).split(/[，,]/)[0].slice(0,16)||"重點";
+  }
+  function buildLocalOutline(){
+    var sentences=outlineSentences();
+    if(!sentences.length)return null;
+    var freq=outlineKeywordScores(sentences);
+    sentences.forEach(function(s){s.score=outlineSentenceScore(s,freq,sentences.length);});
+    var groups=outlineGroups(sentences);
+    var majors=groups.map(function(group){
+      var ranked=group.slice().sort(function(a,b){return b.score-a.score;});
+      var chosen=[];
+      ranked.forEach(function(s){
+        if(chosen.length>=(group.length<=3?group.length:4))return;
+        var dup=chosen.some(function(x){
+          var a=outlineGrams(x.text),b=outlineGrams(s.text);
+          var common=a.filter(function(g){return b.indexOf(g)>-1;}).length;
+          return common>Math.min(a.length,b.length)*0.65;
+        });
+        if(!dup)chosen.push(s);
+      });
+      chosen.sort(function(a,b){return a.idx-b.idx;});
+      return {title:outlineMakeTitle(group,freq,ranked),start:group[0].start,
+        points:chosen.map(function(s){return {text:outlineCompress(s.text,freq),start:s.start};})};
+    });
+    var summary=sentences.slice().sort(function(a,b){return b.score-a.score;})[0];
+    var actions=sentences.filter(function(s){return /(需要|必須|必须|負責|负责|完成|提交|截止|安排|確認|确认|跟進|跟进|下一步|待辦|待办)/.test(s.text);})
+      .sort(function(a,b){return b.score-a.score;}).slice(0,5)
+      .sort(function(a,b){return a.idx-b.idx;})
+      .map(function(s){return {text:outlineCompress(s.text,freq),start:s.start};});
+    return {summary:summary?summary.text.replace(/[。；;]+$/,""):"",majors:majors,actions:actions,source:"本地規則"};
+  }
+  function outlineMarkdown(){
+    if(!state.outline)return "";
+    var o=state.outline,lines=["# 重點大綱",""];
+    if(o.summary)lines.push("## 一句話總結","",o.summary,"");
+    o.majors.forEach(function(m,i){
+      lines.push("## "+(i+1)+". "+m.title+" ["+fmt(m.start||0)+"]","");
+      m.points.forEach(function(pt){lines.push("- "+pt.text+" ["+fmt(pt.start||0)+"]");});
+      lines.push("");
+    });
+    if(o.actions&&o.actions.length){
+      lines.push("## 待辦／決定","");
+      o.actions.forEach(function(a){lines.push("- "+a.text+" ["+fmt(a.start||0)+"]");});
+      lines.push("");
+    }
+    lines.push("來源："+(o.source||"本地規則"));
+    return lines.join("\n");
+  }
+  function outlineTimeButton(sec){
+    var b=document.createElement("button");
+    b.type="button";b.className="outline-time";b.textContent=fmt(sec||0);b.title="跳到原句播放";
+    b.addEventListener("click",function(){
+      if(els.audio.src){els.audio.currentTime=Math.max(0,sec||0);els.audio.play();}
+      else toast("還沒有可播放的音頻");
+    });
+    return b;
+  }
+  function renderOutline(){
+    var has=!!state.outline;
+    els.copyOutlineBtn.disabled=!has;
+    els.mdOutlineBtn.disabled=!has;
+    els.outlineResult.innerHTML="";
+    if(!has){
+      var empty=document.createElement("div");empty.className="outline-empty";
+      empty.textContent="有文字稿後，這裡會自動整理成「一大點、幾小點」。";
+      els.outlineResult.appendChild(empty);return;
+    }
+    var o=state.outline;
+    if(o.summary){
+      var sum=document.createElement("div");sum.className="outline-summary";
+      var b=document.createElement("b");b.textContent="一句話總結";
+      sum.appendChild(b);sum.appendChild(document.createTextNode(o.summary));
+      els.outlineResult.appendChild(sum);
+    }
+    o.majors.forEach(function(m,i){
+      var box=document.createElement("article");box.className="major";
+      var head=document.createElement("div");head.className="major-head";
+      var no=document.createElement("div");no.className="major-no";no.textContent=i+1;
+      var h=document.createElement("h3");h.textContent=m.title;
+      head.appendChild(no);head.appendChild(h);head.appendChild(outlineTimeButton(m.start));
+      box.appendChild(head);
+      var ul=document.createElement("ul");
+      m.points.forEach(function(pt){
+        var li=document.createElement("li"),span=document.createElement("span");
+        span.textContent=pt.text;li.appendChild(span);li.appendChild(outlineTimeButton(pt.start));ul.appendChild(li);
+      });
+      box.appendChild(ul);els.outlineResult.appendChild(box);
+    });
+    if(o.actions&&o.actions.length){
+      var ab=document.createElement("article");ab.className="major";
+      var ah=document.createElement("div");ah.className="major-head";
+      var ano=document.createElement("div");ano.className="major-no";ano.textContent="✓";
+      var ah3=document.createElement("h3");ah3.textContent="待辦／決定";
+      ah.appendChild(ano);ah.appendChild(ah3);ab.appendChild(ah);
+      var aul=document.createElement("ul");
+      o.actions.forEach(function(a){
+        var li=document.createElement("li"),span=document.createElement("span");
+        span.textContent=a.text;li.appendChild(span);li.appendChild(outlineTimeButton(a.start));aul.appendChild(li);
+      });
+      ab.appendChild(aul);els.outlineResult.appendChild(ab);
+    }
+    var meta=document.createElement("p");meta.className="outline-meta";
+    meta.textContent="整理方式："+(o.source||"本地規則")+"。小點保留原句和時間，方便核對；標題由關鍵詞／明確分點生成。";
+    els.outlineResult.appendChild(meta);
+  }
+  function refreshLocalOutline(){
+    state.outline=buildLocalOutline();state.outlineMode="local";renderOutline();
+  }
+  function scheduleOutline(){
+    if(state.outlineMode==="ai"||state.outlineMode==="smart")return;
+    clearTimeout(state.outlineTimer);
+    state.outlineTimer=setTimeout(refreshLocalOutline,900);
+  }
+  els.outlineBtn.addEventListener("click",function(){
+    refreshLocalOutline();toast("重點大綱已更新");
+  });
+  els.copyOutlineBtn.addEventListener("click",function(){
+    var text=outlineMarkdown();if(!text)return;
+    function done(){toast("大綱已複製");}
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done).catch(function(){fallbackCopy(text);done();});
+    }else{fallbackCopy(text);done();}
+  });
+  els.mdOutlineBtn.addEventListener("click",function(){
+    var text=outlineMarkdown();if(!text)return;
+    downloadBlob(new Blob(["\ufeff"+text+"\n"],{type:"text/markdown;charset=utf-8"}),
+      "聲文通-重點大綱-"+stamp()+".md");
+    toast("大綱 MD 已導出");
+  });
+
+  /* ---------- local small-model semantic summary (Transformers.js, no key) ---------- */
+  function summaryProgress(pct,text){
+    els.summaryProgress.hidden=false;
+    if(pct!=null)els.summaryProgressBar.style.width=Math.max(0,Math.min(100,pct))+"%";
+    if(text)els.summaryProgressText.textContent=text;
+  }
+  function dot(a,b){var s=0;for(var i=0;i<a.length;i++)s+=a[i]*b[i];return s;}
+  function centroid(vecs,idxs){
+    var d=vecs[0].length,c=new Array(d).fill(0);
+    idxs.forEach(function(i){for(var j=0;j<d;j++)c[j]+=vecs[i][j];});
+    var n=Math.sqrt(c.reduce(function(a,x){return a+x*x;},0))||1;
+    return c.map(function(x){return x/n;});
+  }
+  function buildSmartOutline(sentences,vecs,modelName){
+    var n=sentences.length;
+    var freq=outlineKeywordScores(sentences);
+    sentences.forEach(function(s){s.score=outlineSentenceScore(s,freq,n);});
+    // semantic centrality (TextRank-like): mean similarity to all others
+    var sim=[];
+    for(var i=0;i<n;i++){sim.push([]);for(var j=0;j<n;j++)sim[i].push(i===j?0:dot(vecs[i],vecs[j]));}
+    sentences.forEach(function(s,i){
+      var top=sim[i].slice().sort(function(a,b){return b-a;}).slice(0,Math.min(8,n-1));
+      s.centrality=top.length?top.reduce(function(a,x){return a+x;},0)/top.length:0;
+      s.rank=s.centrality*30+s.score;
+    });
+    // sequential segmentation by semantic cohesion drop
+    var totalChars=sentences.reduce(function(a,s){return a+s.text.length;},0);
+    var targetMajors=n<=3?1:Math.max(1,Math.min(6,Math.round(Math.sqrt(n/1.2))));
+    if(totalChars<100||n<=4)targetMajors=1;
+    var groups;
+    if(targetMajors<=1||n<=4){groups=[sentences];}
+    else{
+      var bounds=[];
+      for(var k=1;k<n;k++){
+        var prev=[],next=[];
+        for(var a=Math.max(0,k-3);a<k;a++)prev.push(a);
+        for(var b=k;b<Math.min(n,k+3);b++)next.push(b);
+        var cohesion=dot(centroid(vecs,prev),centroid(vecs,next));
+        var bonus=0;
+        if(OUTLINE_MARKER.test(sentences[k].text))bonus+=0.35;
+        if(sentences[k].seg!==sentences[k-1].seg)bonus+=0.08;
+        if((sentences[k].start||0)-(sentences[k-1].end||0)>4)bonus+=0.12;
+        bounds.push({k:k,score:bonus-cohesion});
+      }
+      var minSize=Math.max(1,Math.floor(n/(targetMajors*2.2)));
+      var chosen=[];
+      bounds.sort(function(x,y){return y.score-x.score;}).forEach(function(bd){
+        if(chosen.length>=targetMajors-1)return;
+        if(bd.k<minSize||n-bd.k<minSize)return;
+        if(chosen.some(function(c){return Math.abs(c-bd.k)<minSize;}))return;
+        chosen.push(bd.k);
+      });
+      chosen.sort(function(a,b){return a-b;});
+      groups=[];var start=0;
+      chosen.forEach(function(k){groups.push(sentences.slice(start,k));start=k;});
+      groups.push(sentences.slice(start));
+      groups=groups.filter(function(g){return g.length;});
+    }
+    var majors=groups.map(function(group){
+      var idxs=group.map(function(s){return s.idx;});
+      var cen=centroid(vecs,idxs);
+      group.forEach(function(s){s.groupSim=dot(vecs[s.idx],cen);});
+      var ranked=group.slice().sort(function(a,b){
+        return (b.groupSim*26+b.rank)-(a.groupSim*26+a.rank);});
+      var limit=group.length<=3?group.length:4, picked=[];
+      ranked.forEach(function(s){
+        if(picked.length>=limit)return;
+        // MMR: skip near-duplicates of already picked sentences
+        if(picked.some(function(x){return dot(vecs[x.idx],vecs[s.idx])>0.9;}))return;
+        picked.push(s);
+      });
+      if(picked.length<Math.min(3,group.length)){
+        ranked.forEach(function(s){
+          if(picked.length>=Math.min(3,group.length)||picked.indexOf(s)>-1)return;
+          picked.push(s);
+        });
+      }
+      picked.sort(function(a,b){return a.idx-b.idx;});
+      return {title:outlineMakeTitle(group,freq,ranked),start:group[0].start,
+        points:picked.map(function(s){return {text:outlineCompress(s.text,freq),start:s.start};})};
+    });
+    // extractive summary: two most central, non-duplicate sentences in original order
+    var byRank=sentences.slice().sort(function(a,b){return b.rank-a.rank;}), sumPicked=[];
+    byRank.forEach(function(s){
+      if(sumPicked.length>=2||n<=2&&sumPicked.length>=1)return;
+      if(sumPicked.some(function(x){return dot(vecs[x.idx],vecs[s.idx])>0.88;}))return;
+      sumPicked.push(s);
+    });
+    sumPicked.sort(function(a,b){return a.idx-b.idx;});
+    var actions=sentences.filter(function(s){return /(需要|必須|必须|負責|负责|完成|提交|截止|安排|確認|确认|跟進|跟进|下一步|待辦|待办)/.test(s.text);})
+      .sort(function(a,b){return b.rank-a.rank;}).slice(0,5)
+      .sort(function(a,b){return a.idx-b.idx;})
+      .map(function(s){return {text:outlineCompress(s.text,freq),start:s.start};});
+    return {summary:sumPicked.map(function(s){return s.text.replace(/[。；;]+$/,"");}).join("。"),
+      majors:majors,actions:actions,
+      source:"本地小模型語義摘要（"+modelName+"，免 Key，文字不上傳）"};
+  }
+  els.smartOutlineBtn.addEventListener("click",function(){
+    var sentences=outlineSentences();
+    if(!sentences.length||state.outlineBusy)return;
+    if(!window.SWTSummary){toast("摘要模型組件還沒載入，稍等再試");return;}
+    // cap work: merge adjacent sentences down to <=140 units for phones
+    while(sentences.length>140){
+      var merged=[];
+      for(var i=0;i<sentences.length;i+=2){
+        var a=sentences[i],b=sentences[i+1];
+        merged.push(b?{text:a.text+b.text,start:a.start,end:b.end,seg:a.seg,idx:merged.length}
+                      :{text:a.text,start:a.start,end:a.end,seg:a.seg,idx:merged.length});
+      }
+      sentences=merged;
+    }
+    sentences.forEach(function(s,i){s.idx=i;});
+    var model=els.summaryModel.value;
+    state.outlineBusy=true;updateStats();
+    els.smartOutlineBtn.textContent="智能大綱生成中…";
+    if(model.indexOf("gen:")===0){
+      summaryProgress(3,"準備本地生成模型 Qwen3-0.6B…（首次下載約355–403MB，之後緩存離線可用）");
+      window.SWTSummary.generateOutline(sentences,{
+        model:model.slice(4),
+        onProgress:function(pct,text){summaryProgress(pct,text);}
+      }).then(function(outline){
+        state.outline=outline;state.outlineMode="smart";renderOutline();
+        summaryProgress(100,"智能大綱完成");
+        setTimeout(function(){els.summaryProgress.hidden=true;},1600);
+        toast("本地生成大綱已整理");
+      }).catch(function(err){
+        summaryProgress(5,"生成模型跑不動，自動退回語義抽取版…");
+        return window.SWTSummary.embed(sentences.map(function(s){return s.text;}),{
+          model:"Xenova/bge-base-zh-v1.5",
+          onProgress:function(pct,text){summaryProgress(pct,text);}
+        }).then(function(vecs){
+          state.outline=buildSmartOutline(sentences,vecs,"bge-base-zh-v1.5（生成模型失敗後備）");
+          state.outlineMode="smart";renderOutline();
+          summaryProgress(100,"已用語義抽取版整理");
+          setTimeout(function(){els.summaryProgress.hidden=true;},1600);
+          toast("生成模型失敗（"+(err&&err.message?err.message:"設備不支持")+"），已用抽取版");
+        });
+      }).catch(function(err){
+        summaryProgress(0,"智能大綱失敗");
+        toast("智能大綱失敗（"+(err&&err.message?err.message:"網絡或設備不支持")+"），已保留規則大綱");
+        if(!state.outline)refreshLocalOutline();
+      }).finally(function(){
+        state.outlineBusy=false;
+        els.smartOutlineBtn.textContent="智能大綱 · 本地生成（免 Key）";
+        updateStats();
+      });
+      return;
+    }
+    summaryProgress(3,"準備摘要小模型…（首次需下載，之後緩存離線可用）");
+    window.SWTSummary.embed(sentences.map(function(s){return s.text;}),{
+      model:model,
+      onProgress:function(pct,text){summaryProgress(pct,text);}
+    }).then(function(vecs){
+      summaryProgress(92,"按意思分組、挑重點…");
+      state.outline=buildSmartOutline(sentences,vecs,model.split("/")[1]||model);
+      state.outlineMode="smart";renderOutline();
+      summaryProgress(100,"智能大綱完成");
+      setTimeout(function(){els.summaryProgress.hidden=true;},1600);
+      toast("本地小模型大綱已整理");
+    }).catch(function(err){
+      summaryProgress(0,"小模型載入失敗");
+      toast("小模型失敗（"+(err&&err.message?err.message:"網絡或設備不支持")+"），已保留規則大綱");
+      if(!state.outline)refreshLocalOutline();
+    }).finally(function(){
+      state.outlineBusy=false;
+      els.smartOutlineBtn.textContent="智能大綱 · 本地生成（免 Key）";
+      updateStats();
+    });
+  });
+  function saveAiSettings(){
+    try{
+      if(els.aiRemember.checked){
+        localStorage.setItem("shengwentong-ai",JSON.stringify({
+          endpoint:els.aiEndpoint.value,model:els.aiModel.value,key:els.aiKey.value,remember:true
+        }));
+      }else localStorage.removeItem("shengwentong-ai");
+    }catch(e){}
+  }
+  try{
+    var savedAi=JSON.parse(localStorage.getItem("shengwentong-ai")||"null");
+    if(savedAi){
+      els.aiEndpoint.value=savedAi.endpoint||els.aiEndpoint.value;
+      els.aiModel.value=savedAi.model||els.aiModel.value;
+      els.aiKey.value=savedAi.key||"";els.aiRemember.checked=!!savedAi.remember;
+    }
+  }catch(e){}
+  [els.aiEndpoint,els.aiModel,els.aiKey,els.aiRemember].forEach(function(el){
+    el.addEventListener("change",saveAiSettings);
+  });
+  els.aiOutlineBtn.addEventListener("click",function(){
+    var text=fullText();
+    if(!text||state.outlineBusy)return;
+    var endpoint=els.aiEndpoint.value.trim(),model=els.aiModel.value.trim(),key=els.aiKey.value.trim();
+    if(!endpoint||!model||!key){
+      toast("先在可選 AI 設定填接口、模型和 Key");
+      document.querySelector(".ai-settings").open=true;els.aiKey.focus();return;
+    }
+    saveAiSettings();
+    state.outlineBusy=true;els.aiOutlineBtn.disabled=true;els.aiOutlineBtn.textContent="AI 整理中…";
+    var timed=state.segments.filter(function(s){return s.text.trim();})
+      .map(function(s){return "["+fmt(s.start)+"] "+s.text.trim();}).join("\n").slice(0,30000);
+    fetch(endpoint,{
+      method:"POST",
+      headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},
+      body:JSON.stringify({model:model,temperature:0.2,messages:[
+        {role:"system",content:"你是會議紀要編輯。只根據用戶提供的帶時間文字稿整理，不編造。輸出純 JSON，不要 Markdown。格式：{\"summary\":\"一句話總結\",\"majors\":[{\"title\":\"大點標題\",\"start\":秒數,\"points\":[{\"text\":\"小點\",\"start\":秒數}]}],\"actions\":[{\"text\":\"待辦或決定\",\"start\":秒數}]}。大點3到6個，每個大點2到5小點；時間用最接近原句的秒數。"},
+        {role:"user",content:timed}
+      ]})
+    }).then(function(r){
+      if(!r.ok)throw new Error("AI 接口返回 "+r.status);
+      return r.json();
+    }).then(function(data){
+      var content=data&&data.choices&&data.choices[0]&&data.choices[0].message&&data.choices[0].message.content;
+      if(!content)throw new Error("AI 沒有返回內容");
+      var parsed=JSON.parse(content.replace(/^```json\s*/i,"").replace(/```$/,"").trim());
+      if(!parsed.majors||!parsed.majors.length)throw new Error("AI 大綱格式不完整");
+      parsed.majors=parsed.majors.slice(0,8).map(function(m){
+        return {title:String(m.title||"重點"),start:Number(m.start)||0,
+          points:(m.points||[]).slice(0,6).map(function(pt){
+            return {text:String(pt.text||""),start:Number(pt.start)||0};
+          }).filter(function(pt){return pt.text;})};
+      });
+      parsed.actions=(parsed.actions||[]).slice(0,8).map(function(a){
+        return {text:String(a.text||""),start:Number(a.start)||0};
+      }).filter(function(a){return a.text;});
+      parsed.summary=String(parsed.summary||"");parsed.source="AI 精修（"+model+"）";
+      state.outline=parsed;state.outlineMode="ai";renderOutline();toast("AI 大綱已整理");
+    }).catch(function(err){
+      toast((err&&err.message?err.message:"AI 整理失敗")+"，已保留本地大綱");
+      if(!state.outline)refreshLocalOutline();
+    }).finally(function(){
+      state.outlineBusy=false;els.aiOutlineBtn.textContent="AI 精修大綱";updateStats();
+    });
+  });
+
+  /* ---------- export ---------- */
+  els.copyBtn.addEventListener("click", function(){
+    var text = fullText();
+    if(!text) return;
+    function done(){ toast("全文已複製"); }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done).catch(function(){ fallbackCopy(text); done(); });
+    } else { fallbackCopy(text); done(); }
+  });
+  function fallbackCopy(text){
+    var ta = document.createElement("textarea");
+    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand("copy"); }catch(e){}
+    ta.remove();
+  }
+  els.txtBtn.addEventListener("click", function(){
+    var text = fullText();
+    if(!text) return;
+    downloadBlob(new Blob(["\ufeff" + text + "\n"], {type:"text/plain;charset=utf-8"}),
+      "聲文通-" + stamp() + ".txt");
+    toast("TXT 已導出");
+  });
+  els.srtBtn.addEventListener("click", function(){
+    var parts = [];
+    var n = 0;
+    state.segments.forEach(function(seg){
+      if(!seg.text.trim()) return;
+      n++;
+      var end = Math.max(seg.end, seg.start + 0.8);
+      parts.push(n + "\n" + fmtSrt(seg.start) + " --> " + fmtSrt(end) + "\n" + seg.text.trim() + "\n");
+    });
+    if(!parts.length) return;
+    downloadBlob(new Blob(["\ufeff" + parts.join("\n")], {type:"text/plain;charset=utf-8"}),
+      "聲文通-" + stamp() + ".srt");
+    toast("SRT 字幕已導出");
+  });
+  els.clearBtn.addEventListener("click", function(){
+    if(!state.clearArmed){
+      state.clearArmed = true;
+      els.clearBtn.textContent = "再點確認清空";
+      els.clearBtn.classList.add("danger-armed");
+      clearTimeout(state.clearTimer);
+      state.clearTimer = setTimeout(resetClear, 3000);
+      return;
+    }
+    state.segments = [];
+    state.outline = null; state.outlineMode = "local";
+    renderSegments();
+    resetClear();
+    toast("文字稿已清空");
+  });
+  function resetClear(){
+    state.clearArmed = false;
+    els.clearBtn.textContent = "清空";
+    els.clearBtn.classList.remove("danger-armed");
+  }
+
+  /* ---------- download standalone html ---------- */
+  els.downloadHtml.addEventListener("click", function(){
+    var clone = document.documentElement.cloneNode(true);
+    clone.querySelectorAll("[data-clean]").forEach(function(n){ n.innerHTML = ""; });
+    var interim = clone.querySelector("#interim");
+    if(interim){ interim.hidden = true; interim.textContent = ""; }
+    var empty = clone.querySelector("#empty");
+    if(empty) empty.hidden = false;
+    var player = clone.querySelector("#player");
+    if(player) player.hidden = true;
+    var fileInfo = clone.querySelector("#fileInfo");
+    if(fileInfo){ fileInfo.hidden = true; fileInfo.innerHTML = ""; }
+    var aiKey = clone.querySelector("#aiKey");
+    if(aiKey) aiKey.value = "";
+    var audio = clone.querySelector("#audio");
+    if(audio) audio.removeAttribute("src");
+    var html = "<!doctype html>\n" + clone.outerHTML;
+    downloadBlob(new Blob([html], {type:"text/html;charset=utf-8"}), "shengwentong-free.html");
+    toast("已下載 shengwentong-free.html，發給別人雙擊就能用");
+  });
+
+  renderSegments();
+  syncPlayIcon();
+})();
+</script>
+<div id="splash"><img src="icons/icon-192.png" alt=""><b>聲文通</b><span>免費語音轉文字</span></div><button id="installBtn">安裝到桌面</button>
+<script>window.addEventListener('load',()=>setTimeout(()=>{const s=document.getElementById('splash');s.style.opacity='0';setTimeout(()=>s.remove(),550)},350));
+if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
+let dp;const ib=document.getElementById('installBtn');window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;ib.style.display='block'});ib.onclick=async()=>{if(dp){dp.prompt();await dp.userChoice;ib.style.display='none'}else alert('請用瀏覽器菜單「添加到主屏幕」安裝')};
+if(/iphone|ipad/i.test(navigator.userAgent)&&!navigator.standalone) ib.style.display='block';</script>
+<script type="module">
+/* Whisper 瀏覽器端轉寫（Transformers.js + ONNX WASM，開源模型，免 Key） */
+const pipelines = {};
+async function getPipeline(model, onProgress){
+  if(pipelines[model]) return pipelines[model];
+  const tf = await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1/dist/transformers.min.js");
+  tf.env.allowLocalModels = false;
+  const files = {};
+  const pipe = await tf.pipeline("automatic-speech-recognition", model, {
+    dtype: "q8",
+    device: "wasm",
+    progress_callback: (e)=>{
+      if(e.status === "progress" && e.file){
+        files[e.file] = e.progress || 0;
+        const vals = Object.values(files);
+        const avg = vals.reduce((a,b)=>a+b,0) / vals.length;
+        onProgress && onProgress(5 + avg*0.55, "下載 Whisper 模型 " + Math.round(avg) + "%（首次，之後緩存）");
+      } else if(e.status === "ready"){
+        onProgress && onProgress(62, "模型就緒，解碼音頻…");
+      }
+    }
+  });
+  pipelines[model] = pipe;
+  return pipe;
+}
+async function decodeTo16kMono(blob){
+  const buf = await blob.arrayBuffer();
+  const AC = window.AudioContext || window.webkitAudioContext;
+  const ac = new AC();
+  const audio = await ac.decodeAudioData(buf.slice(0));
+  ac.close && ac.close();
+  const len = Math.max(1, Math.ceil(audio.duration * 16000));
+  const off = new OfflineAudioContext(1, len, 16000);
+  const src = off.createBufferSource();
+  src.buffer = audio;
+  src.connect(off.destination);
+  src.start();
+  const rendered = await off.startRendering();
+  return rendered.getChannelData(0);
+}
+const LANG = {"zh-CN":"chinese","zh-TW":"chinese","yue-Hant-HK":"cantonese","en-US":"english"};
+window.SWTWhisper = {
+  async transcribeBlob(blob, opts){
+    opts = opts || {};
+    const onProgress = opts.onProgress || (()=>{});
+    const pipe = await getPipeline(opts.model || "Xenova/whisper-base", onProgress);
+    onProgress(65, "解碼音頻…");
+    const audio = await decodeTo16kMono(blob);
+    onProgress(72, "Whisper 識別中（中英粵混雜自動）…長音頻請耐心等");
+    const language = LANG[opts.language]; /* auto/混雜: 不指定,逐段自動檢測 */
+    const result = await pipe(audio, {
+      chunk_length_s: 30,
+      stride_length_s: 5,
+      return_timestamps: true,
+      task: "transcribe",
+      ...(language ? {language} : {})
+    });
+    onProgress(100, "完成");
+    return result;
+  }
+};
+
+/* 本地小模型語義摘要（Transformers.js feature-extraction，免 Key，文字不上傳） */
+const embedders = {};
+async function getEmbedder(model, onProgress){
+  if(embedders[model]) return embedders[model];
+  const tf = await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1/dist/transformers.min.js");
+  tf.env.allowLocalModels = false;
+  const files = {};
+  const pipe = await tf.pipeline("feature-extraction", model, {
+    dtype: "q8",
+    device: "wasm",
+    progress_callback: (e)=>{
+      if(e.status === "progress" && e.file){
+        files[e.file] = e.progress || 0;
+        const vals = Object.values(files);
+        const avg = vals.reduce((a,b)=>a+b,0) / vals.length;
+        onProgress && onProgress(5 + avg*0.6, "下載摘要小模型 " + Math.round(avg) + "%（首次，之後緩存）");
+      } else if(e.status === "ready"){
+        onProgress && onProgress(68, "摘要模型就緒，理解文字中…");
+      }
+    }
+  });
+  embedders[model] = pipe;
+  return pipe;
+}
+window.SWTSummary = {
+  async embed(texts, opts){
+    opts = opts || {};
+    const onProgress = opts.onProgress || (()=>{});
+    const model = opts.model || "Xenova/bge-small-zh-v1.5";
+    const pipe = await getEmbedder(model, onProgress);
+    const prefix = model.includes("e5") ? "query: " : "";
+    const vecs = [];
+    const BATCH = 16;
+    for(let i=0;i<texts.length;i+=BATCH){
+      const batch = texts.slice(i, i+BATCH).map(t=>prefix + t.slice(0,512));
+      const out = await pipe(batch, {pooling:"mean", normalize:true});
+      const dims = out.dims; // [batch, dim]
+      const dim = dims[dims.length-1];
+      const data = out.data;
+      for(let r=0;r<batch.length;r++){
+        vecs.push(Array.from(data.slice(r*dim, (r+1)*dim)));
+      }
+      onProgress(68 + Math.round(24*Math.min(1,(i+BATCH)/texts.length)),
+        "理解文字 " + Math.min(texts.length, i+BATCH) + "/" + texts.length + " 句…");
+    }
+    return vecs;
+  }
+};
+/* 本地生成式大綱（Qwen3-0.6B ONNX，免 Key，文字不上傳；Gemini 建議的流水線） */
+let genPipe = null, genPipeModel = "";
+async function getGenerator(model, onProgress){
+  if(genPipe && genPipeModel === model) return genPipe;
+  const tf = await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1/dist/transformers.min.js");
+  tf.env.allowLocalModels = false;
+  const files = {};
+  const progress = (e)=>{
+    if(e.status === "progress" && e.file){
+      files[e.file] = e.progress || 0;
+      const vals = Object.values(files);
+      const avg = vals.reduce((a,b)=>a+b,0) / vals.length;
+      onProgress && onProgress(5 + avg*0.5, "下載生成模型 " + Math.round(avg) + "%（首次約355–403MB，之後緩存）");
+    } else if(e.status === "ready"){
+      onProgress && onProgress(58, "生成模型就緒，寫大綱中…");
+    }
+  };
+  let pipe = null, lastErr = null;
+  const attempts = [];
+  if(navigator.gpu) attempts.push({device:"webgpu", dtype:"q4f16"});
+  attempts.push({device:"wasm", dtype:"q4"});
+  for(const att of attempts){
+    try{
+      pipe = await tf.pipeline("text-generation", model, {...att, progress_callback: progress});
+      break;
+    }catch(err){ lastErr = err; pipe = null; }
+  }
+  if(!pipe) throw lastErr || new Error("生成模型載入失敗");
+  genPipe = pipe; genPipeModel = model;
+  return pipe;
+}
+function outlinePrompt(chunk){
+  const lines = chunk.map(s => "[" + s.idx + "] " + s.text).join("\n");
+  return [
+    {role:"system", content:"你是會議紀要編輯。把口語逐字稿改寫成真大綱，只用稿中事實，不編造。只輸出JSON，不要解釋。格式:{\"summary\":\"一句話總結\",\"majors\":[{\"title\":\"大點標題(4-12字,概括性)\",\"points\":[{\"text\":\"凝練小點(改寫壓縮,去掉口語填充,保留數字人名結論)\",\"src\":原句編號}]}],\"actions\":[{\"text\":\"待辦或決定\",\"src\":原句編號}]}。大點3-6個按話題分,每大點2-4小點;src必須是稿中存在的編號;中英粵混雜稿用繁體中文寫大綱,專有名詞保留原文。"},
+    {role:"user", content:"逐字稿（每行開頭是原句編號）:\n" + lines}
+  ];
+}
+function parseGenOutline(raw, sentences){
+  const byIdx = {};
+  sentences.forEach(s => { byIdx[s.idx] = s; });
+  let obj = null;
+  const m = String(raw||"").match(/\{[\s\S]*\}/);
+  if(m){ try{ obj = JSON.parse(m[0]); }catch(e){} }
+  if(!obj || !Array.isArray(obj.majors) || !obj.majors.length) return null;
+  const majors = obj.majors.slice(0,8).map(mj => {
+    const points = (mj.points||[]).slice(0,5).map(pt => {
+      const src = byIdx[Number(pt.src)];
+      if(!src || !String(pt.text||"").trim()) return null;
+      return {text:String(pt.text).trim().slice(0,120), start:src.start||0};
+    }).filter(Boolean);
+    if(!points.length) return null;
+    return {title:String(mj.title||"重點").trim().slice(0,24), start:points[0].start, points};
+  }).filter(Boolean);
+  if(!majors.length) return null;
+  const actions = (obj.actions||[]).slice(0,8).map(a => {
+    const src = byIdx[Number(a.src)];
+    if(!src || !String(a.text||"").trim()) return null;
+    return {text:String(a.text).trim().slice(0,120), start:src.start||0};
+  }).filter(Boolean);
+  return {summary:String(obj.summary||"").trim().slice(0,160), majors, actions,
+    source:"本地生成模型 Qwen3-0.6B（免 Key，文字不上傳）"};
+}
+window.SWTSummary.generateOutline = async function(sentences, opts){
+  opts = opts || {};
+  const onProgress = opts.onProgress || (()=>{});
+  const pipe = await getGenerator(opts.model || "onnx-community/Qwen3-0.6B-ONNX-OPT", onProgress);
+  // chunk long transcripts (~3200 chars each), map-reduce by merging majors
+  const chunks = []; let cur = [], curLen = 0;
+  for(const s of sentences){
+    if(cur.length && curLen + s.text.length > 3200){ chunks.push(cur); cur = []; curLen = 0; }
+    cur.push(s); curLen += s.text.length;
+  }
+  if(cur.length) chunks.push(cur);
+  const outlines = [];
+  for(let i=0;i<chunks.length;i++){
+    onProgress(60 + Math.round(36*i/chunks.length),
+      "生成大綱中 " + (i+1) + "/" + chunks.length + " 段…（本地生成，長稿請耐心等）");
+    const out = await pipe(outlinePrompt(chunks[i]), {
+      max_new_tokens: 900, temperature: 0.2, top_p: 0.9, do_sample: true,
+      repetition_penalty: 1.12
+    });
+    let text = "";
+    const gen = out && out[0] && out[0].generated_text;
+    if(Array.isArray(gen)) text = (gen[gen.length-1] || {}).content || "";
+    else text = String(gen || "");
+    text = text.replace(/<think>[\s\S]*?<\/think>/g, "");
+    const parsed = parseGenOutline(text, sentences);
+    if(parsed) outlines.push(parsed);
+  }
+  if(!outlines.length) throw new Error("生成結果無法解析");
+  if(outlines.length === 1) return outlines[0];
+  return {
+    summary: outlines.map(o=>o.summary).filter(Boolean).join("；").slice(0,200),
+    majors: outlines.flatMap(o=>o.majors).slice(0,10),
+    actions: outlines.flatMap(o=>o.actions).slice(0,8),
+    source: outlines[0].source
+  };
+};
+
+</script>
+</body>
+</html>
