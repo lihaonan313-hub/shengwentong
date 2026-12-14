@@ -384,7 +384,7 @@
     <div class="t-head">
       <div>
         <h2>重點大綱</h2>
-        <p class="hint">點「智能大綱」會在你設備上跑本地生成模型，把文字稿改寫成真大綱：大點標題＋凝練小點，免 Key、文字不上傳。iPhone 預設用較輕的 LFM2.5-350M，首次下載約294MB，之後緩存離線可用；手機建議連 Wi-Fi 首次下載。點時間可跳回原句。</p>
+        <p class="hint">點「智能大綱」會在你設備上跑本地生成模型，把文字稿改寫成真大綱：大點標題＋凝練小點，免 Key、文字不上傳。正式售賣預設用 Apache-2.0 免費商用的 Qwen3-0.6B，模型成本 ¥0；iPhone WebGPU/q4f16 首次下載約364MB，分片續傳到本機後離線可用。手機建議連 Wi-Fi 首次下載。點時間可跳回原句。</p>
       </div>
       <div class="outline-actions">
         <button class="btn primary" id="smartOutlineBtn" type="button" disabled>智能大綱 · 本地生成（免 Key）</button>
@@ -397,8 +397,9 @@
     <div class="row" style="margin-top:12px;gap:10px;flex-wrap:wrap;align-items:center">
       <label class="small">摘要模型
         <select id="summaryModel">
-          <option value="gen:onnx-community/LFM2.5-350M-ONNX" selected>生成式 LFM2.5-350M · 約294MB（官方 WebGPU/q4 路徑）· iPhone 優先</option>
-          <option value="gen:onnx-community/Qwen3-0.6B-ONNX-OPT">生成式 Qwen3-0.6B · 約355MB（WebGPU）/403MB（WASM）· 中文更強但更重</option>
+          <option value="gen:onnx-community/Qwen3-0.6B-ONNX-OPT" selected>生成式 Qwen3-0.6B · Apache-2.0 免費商用 · 約364MB（iPhone WebGPU/q4f16）· 正式預設</option>
+          <option value="gen:onnx-community/granite-4.0-h-350m-ONNX">生成式 Granite-4.0-H-350M · Apache-2.0 · 約265MB · 輕量備選（待真機驗證）</option>
+          <option value="gen:onnx-community/LFM2.5-350M-ONNX">生成式 LFM2.5-350M · 約297MB · 非正式預設（年收入達1000萬美元需另購商業授權）</option>
           <option value="Xenova/bge-small-zh-v1.5">語義抽取 bge-small · 約24MB（最快，生成失敗後備）</option>
           <option value="Xenova/bge-base-zh-v1.5">語義抽取 bge-base · 約103MB（較準）</option>
           <option value="Xenova/multilingual-e5-small">多語言抽取 · 約118MB（中英粵混雜）</option>
@@ -1477,6 +1478,8 @@
     add("crossOriginIsolated",d.crossOriginIsolated); add("secureContext",d.secureContext);
     add("hardwareConcurrency",d.hardwareConcurrency); add("deviceMemory",d.deviceMemory);
     add("storage usage/quota",d.storageEstimate); add("platform",d.platform);
+    add("最後下載檔案",d.lastFile); add("最後下載進度",d.lastLoadedTotal);
+    add("下載方式",d.downloadMode); add("續傳起點",d.resumeOffset);
     if(d.generationError) add("生成模型原始錯誤",d.generationError.name+": "+d.generationError.message);
     if(d.fallbackError) add("後備模型原始錯誤",d.fallbackError.name+": "+d.fallbackError.message);
     if(d.error) add("原始錯誤",d.error.name+": "+d.error.message);
@@ -1901,8 +1904,9 @@ window.SWTWhisper = {
 const SUMMARY_LIB_URL = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js";
 const SUMMARY_LIB_LABEL = "@huggingface/transformers@4.3.2";
 const GEN_MODEL_INFO = {
-  "onnx-community/LFM2.5-350M-ONNX": {label:"LFM2.5-350M", q4f16MB:255, q4MB:294, webgpuDtype:"q4"},
-  "onnx-community/Qwen3-0.6B-ONNX-OPT": {label:"Qwen3-0.6B", q4f16MB:355, q4MB:403, webgpuDtype:"q4f16"}
+  "onnx-community/Qwen3-0.6B-ONNX-OPT": {label:"Qwen3-0.6B", q4f16MB:364, q4MB:412, webgpuDtype:"q4f16", licence:"Apache-2.0"},
+  "onnx-community/granite-4.0-h-350m-ONNX": {label:"Granite-4.0-H-350M", q4f16MB:265, q4MB:265, webgpuDtype:"q4", licence:"Apache-2.0"},
+  "onnx-community/LFM2.5-350M-ONNX": {label:"LFM2.5-350M", q4f16MB:258, q4MB:297, webgpuDtype:"q4", licence:"LFM Open License v1.0（年收入門檻）"}
 };
 function diagBase(model){
   return {
@@ -1930,7 +1934,8 @@ async function storageEstimateText(){
 }
 function makeByteProgress(onProgress, opts){
   const files = new Map();
-  let maxPct = opts.from, maxRatio = 0;
+  const state = opts.state || {};
+  state.stage = opts.stage;
   return function(e){
     if(!e) return;
     if(e.file && (e.status==="progress" || e.status==="done" || e.status==="download" || e.status==="initiate")){
@@ -1944,22 +1949,167 @@ function makeByteProgress(onProgress, opts){
         total:Math.max(prev.total, total || 0),
         progress:Math.max(prev.progress, Number(e.progress || 0))
       });
+      state.stage = opts.stage;
+      state.lastFile = e.file;
     }
     let loaded=0,total=0;
     files.forEach((v)=>{ loaded+=Math.min(v.loaded, v.total||v.loaded); total+=v.total; });
-    if(total>0){
-      const ratio=Math.max(0,Math.min(1,loaded/total));
-      maxRatio=Math.max(maxRatio,ratio);
-      const pct=opts.from+(opts.to-opts.from)*maxRatio;
-      maxPct=Math.max(maxPct,pct);
-      onProgress(maxPct,
-        opts.label+" "+Math.round(maxRatio*100)+"%（"+Math.round(loaded/1048576)+"/"+Math.round(total/1048576)+"MB，首次下載，之後緩存）",
-        opts.stage, opts.diag);
+    const denominator=Math.max(total, Number(opts.expectedBytes||0));
+    if(denominator>0 && loaded>0){
+      const ratio=Math.max(0,Math.min(1,loaded/denominator));
+      const pct=opts.from+(opts.to-opts.from)*ratio;
+      state.loaded=loaded; state.total=denominator;
+      state.lastLoadedTotal=Math.round(loaded/1000000)+"/"+Math.round(denominator/1000000)+"MB";
+      onProgress(pct,
+        opts.label+" "+Math.round(ratio*100)+"%（"+state.lastLoadedTotal+"，首次下載，之後緩存）",
+        opts.stage, Object.assign({},opts.diag||{},state));
     }else if(e.status==="ready"){
-      maxPct=Math.max(maxPct,opts.to);
-      onProgress(maxPct,opts.readyText,opts.readyStage,opts.diag);
+      state.stage=opts.readyStage;
+      onProgress(opts.to,opts.readyText,opts.readyStage,Object.assign({},opts.diag||{},state));
     }
   };
+}
+const MODEL_CHUNK_BYTES = 8*1024*1024;
+function modelFileKey(model,file){ return encodeURIComponent(model+"/"+file); }
+async function opfsModelFile(model,file,create){
+  if(!navigator.storage || !navigator.storage.getDirectory) return null;
+  const dir=await navigator.storage.getDirectory();
+  const models=await dir.getDirectoryHandle("shengwentong-models-v1",{create:!!create});
+  return await models.getFileHandle(modelFileKey(model,file),{create:!!create});
+}
+function modelFileMeta(model,file){
+  try{return JSON.parse(localStorage.getItem("swt-model-v1:"+modelFileKey(model,file))||"null");}catch(e){return null;}
+}
+function saveModelFileMeta(model,file,meta){
+  try{localStorage.setItem("swt-model-v1:"+modelFileKey(model,file),JSON.stringify(meta));}catch(e){}
+}
+async function writeOpfsAt(handle,offset,bytes,truncate){
+  const writable=await handle.createWritable({keepExistingData:!truncate});
+  try{
+    if(truncate) await writable.truncate(0);
+    await writable.seek(offset);
+    await writable.write(bytes);
+    await writable.close();
+  }catch(err){
+    try{await writable.abort();}catch(e){}
+    throw err;
+  }
+}
+async function downloadModelFileResumable(model,file,url,onBytes,state){
+  const handle=await opfsModelFile(model,file,true).catch(()=>null);
+  if(!handle){
+    state.downloadMode="OPFS 不可用，普通 fetch（無續傳）";
+    const res=await fetch(url,{cache:"no-store"});
+    if(!res.ok) throw new Error("模型下載 HTTP "+res.status+" "+file);
+    return await res.blob();
+  }
+  let existing=await handle.getFile();
+  let meta=modelFileMeta(model,file)||{};
+  let total=Number(meta.total||0), offset=existing.size;
+  state.downloadMode="OPFS 分片續傳（8MB/片）";
+  state.resumeOffset=offset+" bytes";
+  if(meta.complete && total && offset===total){
+    onBytes && onBytes(offset,total,file);
+    return existing;
+  }
+  let rangeFailed=false;
+  for(let attempt=0; attempt<8 && (!total || offset<total); attempt++){
+    try{
+      state.stage="download"; state.lastFile=file;
+      state.loaded=offset; state.total=total||state.total||0;
+      state.lastLoadedTotal=Math.round(offset/1000000)+"/"+(total?Math.round(total/1000000):"?")+"MB";
+      const headers=rangeFailed?{}:{Range:"bytes="+offset+"-"+(offset+MODEL_CHUNK_BYTES-1)};
+      const res=await fetch(url,{headers:headers,cache:"no-store"});
+      if(res.status===416){
+        const m=/\/(\d+)\s*$/.exec(res.headers.get("content-range")||"");
+        if(m) total=Number(m[1]);
+        break;
+      }
+      if(!res.ok) throw new Error("模型下載 HTTP "+res.status+" "+file);
+      const range=res.headers.get("content-range")||"";
+      const rangeMatch=/bytes\s+(\d+)-(\d+)\/(\d+)/i.exec(range);
+      if(res.status===206 && rangeMatch){
+        total=Number(rangeMatch[3]);
+        const buf=await res.arrayBuffer();
+        if(!buf.byteLength) break;
+        await writeOpfsAt(handle,offset,buf,false);
+        offset+=buf.byteLength;
+      }else{
+        const len=Number(res.headers.get("content-length")||0);
+        if(len) total=len;
+        if(offset>0){
+          await writeOpfsAt(handle,0,new Uint8Array(0),true);
+          offset=0;
+        }
+        if(!res.body || !res.body.getReader){
+          const buf=await res.arrayBuffer();
+          await writeOpfsAt(handle,0,buf,true);
+          offset=buf.byteLength; total=total||offset;
+        }else{
+          const reader=res.body.getReader();
+          while(true){
+            const part=await reader.read();
+            if(part.done) break;
+            if(part.value && part.value.byteLength){
+              await writeOpfsAt(handle,offset,part.value,false);
+              offset+=part.value.byteLength;
+              state.loaded=offset; state.total=total;
+              state.lastLoadedTotal=Math.round(offset/1000000)+"/"+(total?Math.round(total/1000000):"?")+"MB";
+              onBytes && onBytes(offset,total,file);
+            }
+          }
+        }
+      }
+      saveModelFileMeta(model,file,{total:total,complete:!!(total&&offset>=total)});
+      onBytes && onBytes(offset,total,file);
+      attempt=-1;
+    }catch(err){
+      const current=await handle.getFile().catch(()=>null);
+      if(current) offset=current.size;
+      state.resumeOffset=offset+" bytes";
+      state.lastFile=file; state.loaded=offset; state.total=total;
+      state.lastLoadedTotal=Math.round(offset/1000000)+"/"+(total?Math.round(total/1000000):"?")+"MB";
+      if(!rangeFailed && offset===0 && err && err.name==="TypeError"){
+        rangeFailed=true;
+        state.downloadMode="Range 被拒，改普通串流寫 OPFS；中斷後下次再試續傳";
+        continue;
+      }
+      if(attempt>=7) throw err;
+      await new Promise(r=>setTimeout(r,Math.min(8000,700*Math.pow(2,attempt))));
+    }
+  }
+  const done=await handle.getFile();
+  if(total && done.size!==total) throw new Error("模型檔案未下完整："+file+" "+done.size+"/"+total);
+  saveModelFileMeta(model,file,{total:total||done.size,complete:true});
+  return done;
+}
+function installResumableModelFetch(tf,model,expectedBytes,onProgress,diag,state){
+  const originalFetch=(tf.env.fetch||fetch).bind(window);
+  tf.env.useBrowserCache=false;
+  tf.env.useCustomCache=false;
+  const perFile=new Map();
+  function report(file,loaded,total){
+    perFile.set(file,{loaded:loaded,total:total||0});
+    let sum=0; perFile.forEach(v=>{sum+=v.loaded;});
+    const denominator=Math.max(expectedBytes||0,sum);
+    const ratio=denominator?Math.min(1,sum/denominator):0;
+    state.stage="download"; state.lastFile=file; state.loaded=sum; state.total=denominator;
+    state.lastLoadedTotal=Math.round(sum/1000000)+"/"+Math.round(denominator/1000000)+"MB";
+    onProgress(5+51*ratio,
+      "下載生成模型 "+Math.round(ratio*100)+"%（"+state.lastLoadedTotal+"，分片續傳，之後離線）",
+      "download",Object.assign({},diag,state));
+  }
+  tf.env.fetch=async function(input,init){
+    const url=typeof input==="string"?input:(input&&input.url)||String(input||"");
+    const marker="/resolve/main/";
+    if(url.indexOf("huggingface.co/")<0 || url.indexOf(marker)<0 || url.indexOf(model)<0){
+      return originalFetch(input,init);
+    }
+    const file=decodeURIComponent(url.slice(url.indexOf(marker)+marker.length).split("?")[0]);
+    const blob=await downloadModelFileResumable(model,file,url,report,state);
+    return new Response(blob,{status:200,headers:{"content-length":String(blob.size),"content-type":"application/octet-stream"}});
+  };
+  return report;
 }
 async function importSummaryLib(diag, onDiagnostic){
   try{
@@ -1982,8 +2132,9 @@ async function getEmbedder(model, onProgress, onDiagnostic){
   });
   onDiagnostic && onDiagnostic(diag);
   const tf = await importSummaryLib(diag,onDiagnostic);
+  const progressState={stage:"fallback-download"};
   const progress = makeByteProgress(onProgress,{
-    from:5,to:68,label:"下載語義小模型",stage:"fallback-download",
+    from:5,to:68,label:"下載語義小模型",stage:"fallback-download",expectedBytes:24*1048576,state:progressState,
     readyText:"語義小模型就緒，理解文字中…",readyStage:"fallback-load",diag:diag
   });
   try{
@@ -1995,7 +2146,7 @@ async function getEmbedder(model, onProgress, onDiagnostic){
     embedders[model]=pipe;
     return pipe;
   }catch(err){
-    throw enrichError(err,Object.assign({},diag,{stage:"fallback-load-session"}));
+    throw enrichError(err,Object.assign({},diag,progressState,{stage:progressState.stage||"fallback-download"}));
   }
 }
 window.SWTSummary = {
@@ -2071,27 +2222,37 @@ async function getGenerator(model,onProgress,onDiagnostic){
   const key=model+"|"+choice.device+"|"+choice.dtype;
   if(genPipe && genPipeKey===key) return {pipe:genPipe,choice:choice};
   const tf=await importSummaryLib(choice.diag,onDiagnostic);
+  const expectedBytes=Math.round((choice.sizeMB||0)*1000000);
+  const state={stage:"download",downloadMode:"OPFS 分片續傳（8MB/片）"};
+  const report=installResumableModelFetch(tf,model,expectedBytes,onProgress,choice.diag,state);
   const progress=makeByteProgress(onProgress,{
     from:5,to:56,label:"下載生成模型 "+choice.info.label+" "+choice.device+"/"+choice.dtype,
-    stage:"download",readyText:"生成模型檔案就緒，載入會話中…",readyStage:"load-session",diag:choice.diag
+    stage:"download",expectedBytes:expectedBytes,state:state,
+    readyText:"生成模型檔案就緒，載入會話中…",readyStage:"load-session",diag:choice.diag
   });
   try{
-    onProgress(5,"下載生成模型 "+choice.info.label+"（"+choice.device+"/"+choice.dtype+"，首次約"+choice.sizeMB+"MB）…",
-      "download",choice.diag);
+    onProgress(5,"下載生成模型 "+choice.info.label+"（"+choice.device+"/"+choice.dtype+"，首次約"+choice.sizeMB+"MB，分片續傳）…",
+      "download",Object.assign({},choice.diag,state));
+    const dataFile="onnx/model_"+choice.dtype+".onnx_data";
+    await downloadModelFileResumable(model,dataFile,
+      "https://huggingface.co/"+model+"/resolve/main/"+dataFile,report,state);
+    state.stage="load-session";
+    onProgress(57,"模型權重已完整寫入本機，載入會話中…","load-session",Object.assign({},choice.diag,state));
     const pipe=await tf.pipeline("text-generation",model,{
       device:choice.device,dtype:choice.dtype,progress_callback:progress
     });
-    onProgress(60,"生成模型載入完成，準備生成…","load-session",choice.diag);
+    state.stage="load-session";
+    onProgress(60,"生成模型載入完成，準備生成…","load-session",Object.assign({},choice.diag,state));
     genPipe=pipe; genPipeKey=key;
     return {pipe:pipe,choice:choice};
   }catch(err){
-    throw enrichError(err,Object.assign({},choice.diag,{stage:"load-session"}));
+    throw enrichError(err,Object.assign({},choice.diag,state,{stage:state.stage||"download"}));
   }
 }
 function outlinePrompt(chunk){
   const lines=chunk.map(s=>"["+s.idx+"] "+s.text).join("\n");
   return [
-    {role:"system",content:"你是會議紀要編輯。把口語逐字稿改寫成真大綱，只用稿中事實，不編造。只輸出JSON，不要解釋。格式:{\"summary\":\"一句話總結\",\"majors\":[{\"title\":\"大點標題(4-12字,概括性)\",\"points\":[{\"text\":\"凝練小點(改寫壓縮,去掉口語填充,保留數字人名結論)\",\"src\":原句編號}]}],\"actions\":[{\"text\":\"待辦或決定\",\"src\":原句編號}]}。大點3-6個按話題分,每大點2-4小點;src必須是稿中存在的編號;中英粵混雜稿用繁體中文寫大綱,專有名詞保留原文。"},
+    {role:"system",content:"你是會議紀要編輯。把口語逐字稿改寫成真大綱，只用稿中事實，不編造。只輸出單行緊湊JSON，不要換行縮排，不要解釋。JSON鍵固定為summary、majors、actions；每個major只有title和points；每個point和action只有text和src，src是原句編號數字。大點3-6個按話題分，標題4-12字；每大點2-4個凝練小點，改寫壓縮並保留數字、人名、期限和結論；src必須存在。中英粵混雜稿用繁體中文寫大綱，專有名詞保留原文。"},
     {role:"user",content:"逐字稿（每行開頭是原句編號）:\n"+lines}
   ];
 }
@@ -2099,9 +2260,49 @@ function parseGenOutline(raw,sentences,modelLabel){
   const byIdx={};
   sentences.forEach(s=>{byIdx[s.idx]=s;});
   let obj=null;
-  const m=String(raw||"").match(/\{[\s\S]*\}/);
+  const clean=String(raw||"").replace(/```(?:json)?/gi,"");
+  const m=clean.match(/\{[\s\S]*\}/);
   if(m){ try{obj=JSON.parse(m[0]);}catch(e){} }
-  if(!obj || !Array.isArray(obj.majors) || !obj.majors.length) return null;
+  if(!obj || !Array.isArray(obj.majors) || !obj.majors.length){
+    // Small models often produce good Chinese but broken JSON nesting.
+    // Recover summary/title/text/src in order instead of discarding the result.
+    const summaryMatch=/"summary"\s*:\s*"([^"]*)"/.exec(clean);
+    const tokenRe=/"(title|text)"\s*:\s*"([^"]*)"(?:\s*,\s*"src"\s*:\s*"?(\d+)"?)?/g;
+    const majors=[]; const orphanPoints=[]; const actions=[];
+    let current=null, match;
+    const actionsAt=clean.indexOf('"actions"');
+    while((match=tokenRe.exec(clean))){
+      const kind=match[1], value=String(match[2]||"").trim(), src=match[3]==null?null:Number(match[3]);
+      if(!value || /大點標題|凝練小點|待辦或決定|一句話總結/.test(value)) continue;
+      if(kind==="title"){
+        if(actionsAt>=0 && match.index>actionsAt) continue;
+        current={title:value.slice(0,24),points:[]};
+        majors.push(current);
+      }else if(actionsAt>=0 && match.index>actionsAt){
+        const source=byIdx[src];
+        if(source) actions.push({text:value.slice(0,120),start:source.start||0});
+      }else{
+        const source=byIdx[src];
+        const point={text:value.slice(0,120),start:source?(source.start||0):0,src:src};
+        if(current && source) current.points.push(point);
+        else orphanPoints.push(point);
+      }
+    }
+    const usable=majors.filter(x=>x.points.length);
+    if(orphanPoints.length && majors.length){
+      orphanPoints.forEach((point,i)=>{
+        const target=majors[Math.min(majors.length-1,Math.floor(i*majors.length/Math.max(1,orphanPoints.length)))];
+        target.points.push(point);
+      });
+    }
+    const recovered=majors.filter(x=>x.points.length).map(x=>({
+      title:x.title,start:x.points[0].start||0,
+      points:x.points.map(pt=>({text:pt.text,start:pt.start||0}))
+    }));
+    if(!recovered.length) return null;
+    return {summary:summaryMatch?summaryMatch[1].slice(0,160):"",majors:recovered.slice(0,8),
+      actions:actions.slice(0,8),source:"本地生成模型 "+modelLabel+"（免 Key，文字不上傳）"};
+  }
   const majors=obj.majors.slice(0,8).map(mj=>{
     const points=(mj.points||[]).slice(0,5).map(pt=>{
       const src=byIdx[Number(pt.src)];
@@ -2124,7 +2325,7 @@ window.SWTSummary.generateOutline=async function(sentences,opts){
   opts=opts||{};
   const onProgress=opts.onProgress||(()=>{});
   const onDiagnostic=opts.onDiagnostic||(()=>{});
-  const model=opts.model||"onnx-community/LFM2.5-350M-ONNX";
+  const model=opts.model||"onnx-community/Qwen3-0.6B-ONNX-OPT";
   const loaded=await getGenerator(model,onProgress,onDiagnostic);
   const pipe=loaded.pipe, choice=loaded.choice;
   const chunks=[]; let cur=[],curLen=0;
@@ -2142,8 +2343,9 @@ window.SWTSummary.generateOutline=async function(sentences,opts){
     let out;
     try{
       out=await pipe(outlinePrompt(chunks[i]),{
-        max_new_tokens:Math.min(900,Math.max(420,Math.round(360+chunkChars/4))),
-        do_sample:false,repetition_penalty:1.05
+        max_new_tokens:Math.min(768,Math.max(512,Math.round(448+chunkChars/5))),
+        do_sample:false,repetition_penalty:1.05,
+        tokenizer_encode_kwargs:{enable_thinking:false}
       });
     }catch(err){
       throw enrichError(err,Object.assign({},choice.diag,{stage:"generate"}));
