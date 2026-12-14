@@ -204,6 +204,10 @@
   .outline-meta{color:var(--ink-2);font-size:13px;margin-top:10px;line-height:1.6}
   .outline-diagnostics{margin-top:12px;padding:12px 14px;border-radius:16px;background:rgba(10,132,255,.08);border:1px solid var(--glass-line);color:var(--ink-2);font:12px/1.65 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere}
   .outline-diagnostics b{display:block;color:var(--ink);font-family:inherit;font-size:13px;margin-bottom:4px}
+  .cleanup-row{margin-top:12px;align-items:center;flex-wrap:wrap}
+  .cleanup-btn{border-color:rgba(255,59,48,.45);color:var(--red)}
+  .cleanup-result{margin-top:12px;padding:12px 14px;border-radius:16px;background:rgba(255,59,48,.07);border:1px solid rgba(255,59,48,.28);color:var(--ink-2);font:12.5px/1.7 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere}
+  .cleanup-result b{display:block;color:var(--ink);font-size:13.5px;margin-bottom:4px}
   .ai-settings{margin-top:16px;padding:14px 16px;border-radius:18px;background:var(--field);border:1px solid var(--glass-line)}
   .ai-settings summary{cursor:pointer;font-weight:720}
   .ai-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
@@ -412,6 +416,11 @@
       <div style="height:8px;border-radius:99px;background:var(--chip);overflow:hidden"><div id="summaryProgressBar" style="height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#22d3ee,#7d5cff);transition:width .3s"></div></div>
     </div>
     <div id="outlineDiagnostics" class="outline-diagnostics" aria-live="polite"><b>本地模型診斷</b>尚未運行。點「智能大綱」後，這裡會保留實際路徑、階段和原始錯誤，方便真機排查。</div>
+    <div class="row cleanup-row">
+      <button class="btn cleanup-btn" id="cleanupBtn" type="button">清理本地模型和測試數據</button>
+      <span class="small">刪除本機模型緩存、文字稿、診斷、AI 設定和頁面緩存；下次使用需重新下載模型。</span>
+    </div>
+    <div id="cleanupResult" class="cleanup-result" aria-live="polite" hidden></div>
     <div id="outlineResult" data-clean>
       <div class="outline-empty">有文字稿後，這裡會自動整理成「一大點、幾小點」。</div>
     </div>
@@ -466,6 +475,7 @@
     outlineBtn:$("outlineBtn"), smartOutlineBtn:$("smartOutlineBtn"), summaryModel:$("summaryModel"),
     summaryProgress:$("summaryProgress"), summaryProgressText:$("summaryProgressText"), summaryProgressBar:$("summaryProgressBar"), outlineDiagnostics:$("outlineDiagnostics"),
     aiOutlineBtn:$("aiOutlineBtn"), copyOutlineBtn:$("copyOutlineBtn"), mdOutlineBtn:$("mdOutlineBtn"),
+    cleanupBtn:$("cleanupBtn"), cleanupResult:$("cleanupResult"),
     outlineResult:$("outlineResult"), aiEndpoint:$("aiEndpoint"), aiModel:$("aiModel"), aiKey:$("aiKey"), aiRemember:$("aiRemember")
   };
 
@@ -480,13 +490,15 @@
     interimStart:null, lastFinalEnd:0,
     audioBlob:null, audioName:"", audioExt:"webm", audioUrl:null,
     peaks:null, uploadTranscribing:false, whisperBusy:false, clearArmed:false, clearTimer:null,
-    outline:null, outlineMode:"local", outlineTimer:null, outlineBusy:false
+    outline:null, outlineMode:"local", outlineTimer:null, outlineBusy:false,
+    cleanupBusy:false, cleanedSuppressPersist:false
   };
 
   /* ---------- crash/reload persistence (local only) ---------- */
   var SWT_SESSION_KEY="shengwentong-session-v2", SWT_DIAG_KEY="shengwentong-outline-diag-v2";
   var persistTimer=null;
   function persistSessionNow(){
+    if(state.cleanedSuppressPersist && !state.segments.length && !state.outline) return;
     try{
       var payload={version:2,updatedAt:new Date().toISOString(),
         segments:state.segments.slice(0,500).map(function(x){return {start:x.start||0,end:x.end||0,text:String(x.text||"").slice(0,20000)};}),
@@ -1534,7 +1546,8 @@
     els.outlineDiagnostics.appendChild(document.createTextNode(lines.join("\n")||"尚未運行。"));
     try{
       outlineDiagState.updatedAt=new Date().toISOString();
-      localStorage.setItem(SWT_DIAG_KEY,JSON.stringify(outlineDiagState));
+      if(!(state.cleanedSuppressPersist && (outlineDiagState.stage==="idle"||outlineDiagState.stage==="cleaned")))
+        localStorage.setItem(SWT_DIAG_KEY,JSON.stringify(outlineDiagState));
     }catch(e){}
   }
   function restoreOutlineDiagnostics(){
@@ -1878,6 +1891,379 @@
     els.clearBtn.textContent = "清空";
     els.clearBtn.classList.remove("danger-armed");
   }
+
+
+  /* ---------- one-click local cleanup ---------- */
+  /* cleanup scope: pure matchers (also used by local tests) */
+  function isProductStorageKey(key){
+    return /^(?:shengwentong(?:[-_:]|$)|swt(?:[-_:]|$)|SWT_)/.test(String(key||""));
+  }
+  function isProductCacheName(name){
+    return /^shengwentong(?:[-_]|$)/i.test(String(name||""));
+  }
+  function isProductOpfsName(name){
+    return /^(?:shengwentong|swt)(?:[-_]|$)/i.test(String(name||""));
+  }
+  function isProductIndexedDbName(name){
+    return /^(?:shengwentong|swt)(?:[-_]|$)/i.test(String(name||""));
+  }
+  function isProductCacheEntryUrl(url){
+    var u=String(url||"");
+    try{u=decodeURIComponent(u);}catch(e){}
+    u=u.toLowerCase();
+    if(u.indexOf("shengwentong")>-1) return true;
+    if(/huggingface\.co\/(?:xenova\/(?:whisper-|bge-|multilingual-e5)|onnx-community\/(?:qwen3-0\.6b|granite-4\.0-h-350m|lfm2\.5-350m))/.test(u)) return true;
+    if(/cdn\.jsdelivr\.net\/npm\/(?:@huggingface\/transformers@|onnxruntime-web@)/.test(u)) return true;
+    return false;
+  }
+  /* end cleanup scope */
+  window.__SWT_CLEANUP_TEST__={
+    isProductStorageKey:isProductStorageKey,
+    isProductCacheName:isProductCacheName,
+    isProductOpfsName:isProductOpfsName,
+    isProductIndexedDbName:isProductIndexedDbName,
+    isProductCacheEntryUrl:isProductCacheEntryUrl
+  };
+  function cleanupErrorText(err){
+    if(!err) return "未知錯誤";
+    return String(err.name||"Error")+": "+String(err.message||err);
+  }
+  function cleanupBytesText(n){
+    if(typeof n!=="number"||!isFinite(n)) return "unknown";
+    return (n/1000000).toFixed(1)+"MB（"+n+" bytes）";
+  }
+  async function cleanupStorageEstimate(){
+    try{
+      if(!navigator.storage||!navigator.storage.estimate) return "unknown（storage.estimate 不可用）";
+      var est=await navigator.storage.estimate();
+      return cleanupBytesText(est.usage)+" / "+cleanupBytesText(est.quota)+"（估算，含同源全部存儲，可能不會立即下降）";
+    }catch(e){ return "unknown（"+cleanupErrorText(e)+"）"; }
+  }
+  function deleteWebStorageProductKeys(storage,label,result){
+    var deleted=0,remaining=0;
+    try{
+      if(!storage) throw new Error(label+" 不可用");
+      var keys=[];
+      for(var i=0;i<storage.length;i++){
+        var k=storage.key(i);
+        if(k&&isProductStorageKey(k)) keys.push(k);
+      }
+      keys.forEach(function(k){ storage.removeItem(k); deleted++; });
+      for(var j=0;j<storage.length;j++){
+        var rk=storage.key(j);
+        if(rk&&isProductStorageKey(rk)) remaining++;
+      }
+      if(remaining) result.failures.push(label+" 仍有 "+remaining+" 個產品鍵未刪掉");
+    }catch(e){
+      result.failures.push(label+" 清理失敗："+cleanupErrorText(e));
+      remaining=-1;
+    }
+    return {deleted:deleted,remaining:remaining};
+  }
+  async function opfsEntryBytes(entry){
+    if(!entry) return {bytes:0,files:0};
+    if(entry.kind==="file"){
+      var f=await entry.getFile();
+      return {bytes:f.size||0,files:1};
+    }
+    var bytes=0,files=0;
+    if(entry.values){
+      for await (var child of entry.values()){
+        var sub=await opfsEntryBytes(child);
+        bytes+=sub.bytes; files+=sub.files;
+      }
+    }
+    return {bytes:bytes,files:files};
+  }
+  async function removeOpfsEntry(parent,name,entry){
+    try{
+      await parent.removeEntry(name,{recursive:true});
+      return;
+    }catch(e){
+      if(e&&e.name==="NotFoundError") return;
+      if(!entry||entry.kind!=="directory"||!entry.values) throw e;
+    }
+    var children=[];
+    for await (var child of entry.values()) children.push(child);
+    for(var i=0;i<children.length;i++) await removeOpfsEntry(entry,children[i].name,children[i]);
+    await parent.removeEntry(name);
+  }
+  async function cleanupOpfs(result){
+    var out={beforeBytes:0,beforeFiles:0,afterBytes:0,afterFiles:0,deletedEntries:0,available:false};
+    try{
+      if(!navigator.storage||!navigator.storage.getDirectory)
+        throw new Error("OPFS getDirectory 不可用，無法確認或刪除模型目錄");
+      var root=await navigator.storage.getDirectory();
+      out.available=true;
+      var entries=[];
+      if(root.values){
+        for await (var entry of root.values()){
+          if(isProductOpfsName(entry.name)) entries.push(entry);
+        }
+      }else{
+        result.failures.push("OPFS 根目錄不支援 values() 枚舉，只能刪除已知 shengwentong-models-v1，無法確認其他聲文通入口");
+        try{
+          var known=await root.getDirectoryHandle("shengwentong-models-v1",{create:false});
+          entries.push(known);
+        }catch(e){
+          if(!e||e.name!=="NotFoundError") throw e;
+        }
+      }
+      for(var i=0;i<entries.length;i++){
+        var measured=await opfsEntryBytes(entries[i]);
+        out.beforeBytes+=measured.bytes; out.beforeFiles+=measured.files;
+      }
+      for(var j=0;j<entries.length;j++){
+        try{
+          await removeOpfsEntry(root,entries[j].name,entries[j]);
+          out.deletedEntries++;
+        }catch(e){
+          result.failures.push("OPFS 刪除 "+entries[j].name+" 失敗："+cleanupErrorText(e));
+        }
+      }
+      if(root.values){
+        for await (var left of root.values()){
+          if(!isProductOpfsName(left.name)) continue;
+          var leftMeasured=await opfsEntryBytes(left);
+          out.afterBytes+=leftMeasured.bytes; out.afterFiles+=leftMeasured.files;
+        }
+      }else{
+        try{
+          var leftDir=await root.getDirectoryHandle("shengwentong-models-v1",{create:false});
+          var lm=await opfsEntryBytes(leftDir);
+          out.afterBytes=lm.bytes; out.afterFiles=lm.files;
+        }catch(e){
+          if(!e||e.name!=="NotFoundError") throw e;
+        }
+      }
+      if(out.afterBytes||out.afterFiles)
+        result.failures.push("OPFS 復查仍有 "+cleanupBytesText(out.afterBytes)+"、"+out.afterFiles+" 個文件");
+    }catch(e){
+      result.failures.push("OPFS 清理失敗："+cleanupErrorText(e));
+    }
+    return out;
+  }
+  async function cleanupCacheStorage(result){
+    var out={available:false,productCachesDeleted:0,transformersEntriesDeleted:0,
+      transformersNonProductRemaining:0,productCachesRemaining:0,transformersProductEntriesRemaining:0};
+    try{
+      if(!window.caches||!caches.keys) throw new Error("Cache Storage 不可用，無法確認或刪除頁面/模型緩存");
+      out.available=true;
+      var names=await caches.keys();
+      for(var i=0;i<names.length;i++){
+        if(isProductCacheName(names[i])){
+          if(await caches.delete(names[i])) out.productCachesDeleted++;
+          else result.failures.push("Cache Storage 刪除 "+names[i]+" 返回 false");
+        }
+      }
+      if(names.indexOf("transformers-cache")>-1){
+        var cache=await caches.open("transformers-cache");
+        var requests=await cache.keys();
+        for(var j=0;j<requests.length;j++){
+          if(isProductCacheEntryUrl(requests[j].url)){
+            if(await cache.delete(requests[j])) out.transformersEntriesDeleted++;
+            else result.failures.push("transformers-cache 條目刪除返回 false："+requests[j].url);
+          }
+        }
+        var leftRequests=await cache.keys();
+        out.transformersNonProductRemaining=leftRequests.filter(function(r){
+          return !isProductCacheEntryUrl(r.url);
+        }).length;
+        out.transformersProductEntriesRemaining=leftRequests.length-out.transformersNonProductRemaining;
+        if(!leftRequests.length) await caches.delete("transformers-cache");
+      }
+      var afterNames=await caches.keys();
+      out.productCachesRemaining=afterNames.filter(isProductCacheName).length;
+      if(afterNames.indexOf("transformers-cache")>-1){
+        var afterCache=await caches.open("transformers-cache");
+        var afterRequests=await afterCache.keys();
+        out.transformersProductEntriesRemaining=afterRequests.filter(function(r){
+          return isProductCacheEntryUrl(r.url);
+        }).length;
+        out.transformersNonProductRemaining=afterRequests.length-out.transformersProductEntriesRemaining;
+      }
+      if(out.productCachesRemaining||out.transformersProductEntriesRemaining)
+        result.failures.push("Cache Storage 復查仍有產品緩存：聲文通緩存 "+out.productCachesRemaining+
+          " 個，transformers-cache 產品條目 "+out.transformersProductEntriesRemaining+" 個");
+    }catch(e){
+      result.failures.push("Cache Storage 清理失敗："+cleanupErrorText(e));
+    }
+    return out;
+  }
+  function deleteIndexedDb(name){
+    return new Promise(function(resolve,reject){
+      var settled=false;
+      var req;
+      try{ req=indexedDB.deleteDatabase(name); }
+      catch(e){ reject(e); return; }
+      var timer=setTimeout(function(){
+        if(!settled){settled=true;reject(new Error("deleteDatabase 超時或被其他頁面阻塞："+name));}
+      },8000);
+      req.onsuccess=function(){ if(!settled){settled=true;clearTimeout(timer);resolve(true);} };
+      req.onerror=function(){ if(!settled){settled=true;clearTimeout(timer);reject(req.error||new Error("deleteDatabase 失敗："+name));} };
+      req.onblocked=function(){
+        if(!settled){settled=true;clearTimeout(timer);reject(new Error("deleteDatabase 被阻塞，請關閉其他聲文通頁面後再試："+name));}
+      };
+    });
+  }
+  async function cleanupIndexedDb(result){
+    var out={available:false,enumerated:false,deleted:0,productRemaining:-1,sharedTransformersCachePresent:false};
+    try{
+      if(!window.indexedDB) throw new Error("IndexedDB 不可用，無法確認或刪除數據庫");
+      out.available=true;
+      var names=[];
+      if(typeof indexedDB.databases==="function"){
+        var dbs=await indexedDB.databases();
+        out.enumerated=true;
+        names=(dbs||[]).map(function(d){return d&&d.name;}).filter(Boolean);
+        out.sharedTransformersCachePresent=names.indexOf("transformers-cache")>-1;
+        names=names.filter(isProductIndexedDbName);
+      }else{
+        names=["shengwentong","shengwentong-models-v1","swt-models","shengwentong-cache"];
+        result.failures.push("此瀏覽器不支援 indexedDB.databases()，已刪除已知聲文通數據庫名，但無法枚舉確認全部 IndexedDB");
+      }
+      for(var i=0;i<names.length;i++){
+        try{ await deleteIndexedDb(names[i]); out.deleted++; }
+        catch(e){ result.failures.push("IndexedDB 刪除 "+names[i]+" 失敗："+cleanupErrorText(e)); }
+      }
+      if(out.enumerated){
+        var after=await indexedDB.databases();
+        out.productRemaining=(after||[]).filter(function(d){return d&&isProductIndexedDbName(d.name);}).length;
+        if(out.productRemaining) result.failures.push("IndexedDB 復查仍有 "+out.productRemaining+" 個聲文通數據庫");
+      }
+      if(out.sharedTransformersCachePresent)
+        result.failures.push("同源存在名為 transformers-cache 的 IndexedDB；無法證明只屬聲文通，未整庫刪除，避免誤刪同源其他應用");
+    }catch(e){
+      result.failures.push("IndexedDB 清理失敗："+cleanupErrorText(e));
+    }
+    return out;
+  }
+  async function cleanupServiceWorkers(result){
+    var out={available:false,unregistered:0,ambiguousSkipped:0};
+    try{
+      if(!navigator.serviceWorker||!navigator.serviceWorker.getRegistrations)
+        throw new Error("Service Worker API 不可用，無法確認或註銷頁面緩存註冊");
+      out.available=true;
+      var regs=await navigator.serviceWorker.getRegistrations();
+      var dir=location.pathname.replace(/[^/]*$/,"");
+      for(var i=0;i<regs.length;i++){
+        var reg=regs[i];
+        var scope=String(reg.scope||"");
+        var script=String((reg.active&&reg.active.scriptURL)||(reg.waiting&&reg.waiting.scriptURL)||
+          (reg.installing&&reg.installing.scriptURL)||"");
+        var scopePath="",scriptPath="";
+        try{scopePath=new URL(scope).pathname;}catch(e){}
+        try{scriptPath=new URL(script).pathname;}catch(e){}
+        var identifiable=/shengwentong/i.test(scope+" "+script) ||
+          (dir!=="/"&&scopePath===dir) ||
+          (dir!=="/"&&scriptPath===dir+"sw.js");
+        if(!identifiable&&script){
+          try{
+            var swText=await (await fetch(script,{cache:"no-store"})).text();
+            identifiable=/shengwentong-v\d+/i.test(swText);
+          }catch(e){/* keep ambiguous; reported below */}
+        }
+        if(!identifiable){
+          if(scopePath==="/"||scriptPath==="/sw.js") out.ambiguousSkipped++;
+          continue;
+        }
+        if(await reg.unregister()) out.unregistered++;
+        else result.failures.push("Service Worker 註銷返回 false："+scope);
+      }
+      if(out.ambiguousSkipped)
+        result.failures.push("同源根路徑 Service Worker 無法證明只屬聲文通，未註銷；只刪除了名為 shengwentong-* 的頁面緩存");
+    }catch(e){
+      result.failures.push("Service Worker 清理失敗："+cleanupErrorText(e));
+    }
+    return out;
+  }
+  function resetUiAfterCleanup(){
+    clearTimeout(state.outlineTimer); clearTimeout(persistTimer); resetClear();
+    state.segments=[]; state.outline=null; state.outlineMode="local";
+    state.audioBlob=null; state.audioName=""; state.audioExt="webm"; state.peaks=null;
+    state.chunks=[]; state.interimStart=null; state.lastFinalEnd=0; state.recElapsedBefore=0;
+    if(state.audioUrl) URL.revokeObjectURL(state.audioUrl);
+    state.audioUrl=null;
+    try{els.audio.pause(); els.audio.removeAttribute("src"); els.audio.load();}catch(e){}
+    els.player.hidden=true; els.fileInfo.hidden=true; els.fileInfo.innerHTML="";
+    els.fileInput.value=""; els.interim.hidden=true; els.interim.textContent="";
+    els.summaryProgress.hidden=true; els.summaryProgressBar.style.width="0%";
+    els.whisperProgress.hidden=true; els.whisperProgressBar.style.width="0%";
+    els.summaryModel.value="gen:onnx-community/Qwen3-0.6B-ONNX-OPT";
+    els.engine.value="whisper"; els.model.value="Xenova/whisper-base"; els.lang.value="auto";
+    els.aiEndpoint.value="https://api.deepseek.com/chat/completions";
+    els.aiModel.value="deepseek-chat"; els.aiKey.value=""; els.aiRemember.checked=false;
+    els.timer.textContent="00:00";
+    setStatus("點麥克風，開始說話，文字即時出來");
+    outlineDiagState={stage:"cleaned"};
+    els.outlineDiagnostics.textContent="";
+    var b=document.createElement("b"); b.textContent="本地模型診斷";
+    els.outlineDiagnostics.appendChild(b);
+    els.outlineDiagnostics.appendChild(document.createTextNode("已清理本地模型和測試數據。再次點「智能大綱」會重新下載模型。"));
+    renderSegments();
+  }
+  els.cleanupBtn.addEventListener("click",async function(){
+    if(state.cleanupBusy) return;
+    if(state.recording||state.uploadTranscribing||state.whisperBusy||state.outlineBusy){
+      toast("正在錄音、轉寫或生成，先停止或等完成再清理");
+      return;
+    }
+    var ok=window.confirm("確定清理本地模型和測試數據？\n\n會刪除：本地模型緩存、文字稿和大綱、診斷記錄、AI 設定（包括已記住的 Key）、聲文通頁面緩存。\n下次使用需重新下載模型。\n\n取消不會刪除任何數據。");
+    if(!ok) return;
+    state.cleanupBusy=true;
+    els.cleanupBtn.disabled=true;
+    els.cleanupBtn.textContent="清理中…";
+    els.cleanupResult.hidden=false;
+    els.cleanupResult.textContent="正在釋放模型並清理，請不要關閉頁面…";
+    var result={failures:[],notes:[]};
+    var estimateBefore=await cleanupStorageEstimate();
+    try{
+      if(window.SWTSummary&&window.SWTSummary.releaseAll) await window.SWTSummary.releaseAll();
+      else if(window.SWTSummary&&window.SWTSummary.releaseGenerator) await window.SWTSummary.releaseGenerator();
+    }catch(e){ result.failures.push("釋放摘要/生成模型失敗："+cleanupErrorText(e)); }
+    try{
+      if(window.SWTWhisper&&window.SWTWhisper.releaseAll) await window.SWTWhisper.releaseAll();
+    }catch(e){ result.failures.push("釋放 Whisper 模型失敗："+cleanupErrorText(e)); }
+
+    var sw=await cleanupServiceWorkers(result);
+    var opfs=await cleanupOpfs(result);
+    var cache=await cleanupCacheStorage(result);
+    var idb=await cleanupIndexedDb(result);
+    state.cleanedSuppressPersist=true;
+    var localFirst=deleteWebStorageProductKeys(window.localStorage,"localStorage",result);
+    var sessionFirst=deleteWebStorageProductKeys(window.sessionStorage,"sessionStorage",result);
+    resetUiAfterCleanup();
+    /* Reset may schedule persistence; remove product keys once more and verify. */
+    var local=deleteWebStorageProductKeys(window.localStorage,"localStorage",result);
+    var session=deleteWebStorageProductKeys(window.sessionStorage,"sessionStorage",result);
+    local.deleted+=localFirst.deleted; session.deleted+=sessionFirst.deleted;
+    var estimateAfter=await cleanupStorageEstimate();
+    var lines=[];
+    lines.push(result.failures.length?"部分清理完成（有項目失敗或無法確認）":"已清理");
+    lines.push("OPFS 模型："+cleanupBytesText(opfs.beforeBytes)+"、"+opfs.beforeFiles+" 個文件 → "+
+      cleanupBytesText(opfs.afterBytes)+"、"+opfs.afterFiles+" 個文件；刪除入口 "+opfs.deletedEntries+" 個");
+    lines.push("Cache Storage：聲文通緩存刪除 "+cache.productCachesDeleted+" 個，復查剩 "+cache.productCachesRemaining+
+      " 個；transformers-cache 本產品條目刪除 "+cache.transformersEntriesDeleted+" 個，復查剩 "+
+      cache.transformersProductEntriesRemaining+" 個；非本產品條目保留 "+cache.transformersNonProductRemaining+" 個");
+    lines.push("IndexedDB：刪除聲文通數據庫 "+idb.deleted+" 個；"+
+      (idb.enumerated?("復查剩 "+idb.productRemaining+" 個"):"此瀏覽器無法枚舉，未能復查全部數據庫"));
+    lines.push("localStorage 產品鍵：刪除 "+local.deleted+" 個，復查剩 "+local.remaining+" 個");
+    lines.push("sessionStorage 產品鍵：刪除 "+session.deleted+" 個，復查剩 "+session.remaining+" 個");
+    lines.push("Service Worker：註銷 "+sw.unregistered+" 個；無法識別歸屬而跳過 "+sw.ambiguousSkipped+" 個");
+    lines.push("瀏覽器存儲估算（清理前）："+estimateBefore);
+    lines.push("瀏覽器存儲估算（清理後）："+estimateAfter);
+    result.notes.forEach(function(n){lines.push("說明："+n);});
+    result.failures.forEach(function(f){lines.push("失敗："+f);});
+    els.cleanupResult.textContent="";
+    var head=document.createElement("b");
+    head.textContent=result.failures.length?"清理結果：部分完成":"清理結果：已清理";
+    els.cleanupResult.appendChild(head);
+    els.cleanupResult.appendChild(document.createTextNode(lines.slice(1).join("\n")));
+    toast(result.failures.length?"部分清理完成，請看清理結果":"本地模型和測試數據已清理");
+    state.cleanupBusy=false;
+    els.cleanupBtn.disabled=false;
+    els.cleanupBtn.textContent="清理本地模型和測試數據";
+  });
 
   /* ---------- download standalone html ---------- */
   els.downloadHtml.addEventListener("click", function(){
@@ -2565,6 +2951,11 @@ window.SWTSummary.generateOutline=async function(sentences,opts){
   };
 };
 window.SWTSummary.releaseGenerator=releaseGenerator;
+window.SWTSummary.releaseEmbedders=releaseEmbedders;
+window.SWTSummary.releaseAll=async function(){
+  await releaseGenerator();
+  await releaseEmbedders();
+};
 window.SWTSummary._test={createUniqueProgressTracker:createUniqueProgressTracker};
 </script>
 </body>
