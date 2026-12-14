@@ -384,7 +384,7 @@
     <div class="t-head">
       <div>
         <h2>重點大綱</h2>
-        <p class="hint">點「智能大綱」會在你設備上跑本地生成模型，把文字稿改寫成真大綱：大點標題＋凝練小點，免 Key、文字不上傳。正式售賣預設用 Apache-2.0 免費商用的 Qwen3-0.6B，模型成本 ¥0；iPhone WebGPU/q4f16 首次下載約364MB，分片續傳到本機後離線可用。手機建議連 Wi-Fi 首次下載。點時間可跳回原句。</p>
+        <p class="hint">點「智能大綱」會在你設備上跑本地生成模型，把文字稿改寫成真大綱：大點標題＋凝練小點，免 Key、文字不上傳。正式售賣預設用 Apache-2.0 免費商用的 Qwen3-0.6B，模型成本 ¥0；iPhone WebGPU/q4f16 首次下載約355MB，分片續傳到本機後離線可用。手機建議連 Wi-Fi 首次下載。點時間可跳回原句。</p>
       </div>
       <div class="outline-actions">
         <button class="btn primary" id="smartOutlineBtn" type="button" disabled>智能大綱 · 本地生成（免 Key）</button>
@@ -397,7 +397,7 @@
     <div class="row" style="margin-top:12px;gap:10px;flex-wrap:wrap;align-items:center">
       <label class="small">摘要模型
         <select id="summaryModel">
-          <option value="gen:onnx-community/Qwen3-0.6B-ONNX-OPT" selected>生成式 Qwen3-0.6B · Apache-2.0 免費商用 · 約364MB（iPhone WebGPU/q4f16）· 正式預設</option>
+          <option value="gen:onnx-community/Qwen3-0.6B-ONNX-OPT" selected>生成式 Qwen3-0.6B · Apache-2.0 免費商用 · 約355MB（iPhone WebGPU/q4f16）· 正式預設</option>
           <option value="gen:onnx-community/granite-4.0-h-350m-ONNX">生成式 Granite-4.0-H-350M · Apache-2.0 · 約265MB · 輕量備選（待真機驗證）</option>
           <option value="gen:onnx-community/LFM2.5-350M-ONNX">生成式 LFM2.5-350M · 約297MB · 非正式預設（年收入達1000萬美元需另購商業授權）</option>
           <option value="Xenova/bge-small-zh-v1.5">語義抽取 bge-small · 約24MB（最快，生成失敗後備）</option>
@@ -482,6 +482,43 @@
     peaks:null, uploadTranscribing:false, whisperBusy:false, clearArmed:false, clearTimer:null,
     outline:null, outlineMode:"local", outlineTimer:null, outlineBusy:false
   };
+
+  /* ---------- crash/reload persistence (local only) ---------- */
+  var SWT_SESSION_KEY="shengwentong-session-v2", SWT_DIAG_KEY="shengwentong-outline-diag-v2";
+  var persistTimer=null;
+  function persistSessionNow(){
+    try{
+      var payload={version:2,updatedAt:new Date().toISOString(),
+        segments:state.segments.slice(0,500).map(function(x){return {start:x.start||0,end:x.end||0,text:String(x.text||"").slice(0,20000)};}),
+        outline:state.outline,outlineMode:state.outlineMode,summaryModel:els.summaryModel.value};
+      localStorage.setItem(SWT_SESSION_KEY,JSON.stringify(payload));
+    }catch(e){/* quota/private mode: transcript remains in memory */}
+  }
+  function persistSession(){
+    clearTimeout(persistTimer); persistTimer=setTimeout(persistSessionNow,250);
+  }
+  function restoreSession(){
+    try{
+      var saved=JSON.parse(localStorage.getItem(SWT_SESSION_KEY)||"null");
+      if(!saved||!Array.isArray(saved.segments))return false;
+      state.segments=saved.segments.filter(function(x){return x&&typeof x.text==="string";});
+      state.outline=saved.outline||null;
+      state.outlineMode=saved.outlineMode||"local";
+      if(saved.summaryModel)els.summaryModel.value=saved.summaryModel;
+      return state.segments.length>0;
+    }catch(e){return false;}
+  }
+  function outlineRecoveryDecision(prev){
+    if(!prev||!prev.stage)return null;
+    var terminal={done:1,"fallback-done":1,failed:1,"fallback-failed":1,idle:1,"recovered-interrupted":1};
+    if(terminal[prev.stage])return null;
+    return {previousStage:prev.stage,recoveredAfterReload:true,
+      suspectedPageReloadOrMemoryPressure:true,stage:"recovered-interrupted",
+      recoveryNote:"上次運行在「"+prev.stage+"」階段中斷，頁面已重新載入；疑似頁面重載或內存壓力，不能斷定。文字稿已恢復，下面是規則後備大綱，不是 Qwen 生成結果。"};
+  }
+  window.__SWT_SESSION_TEST__={outlineRecoveryDecision:outlineRecoveryDecision};
+  window.addEventListener("pagehide",persistSessionNow);
+  document.addEventListener("visibilitychange",function(){if(document.hidden)persistSessionNow();});
 
   /* ---------- helpers ---------- */
   function fmt(sec){
@@ -717,14 +754,14 @@
       ta.value = seg.text; ta.rows = 1;
       ta.setAttribute("aria-label", "第 " + (idx+1) + " 段文字");
       ta.addEventListener("input", function(){
-        seg.text = ta.value; autoGrow(ta); updateStats();
+        seg.text = ta.value; autoGrow(ta); updateStats(); persistSession();
       });
       var del = document.createElement("button");
       del.type = "button"; del.className = "del";
       del.setAttribute("aria-label", "刪除這段");
       del.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>';
       del.addEventListener("click", function(){
-        state.segments.splice(idx, 1); renderSegments();
+        state.segments.splice(idx, 1); renderSegments(); persistSessionNow();
       });
       item.appendChild(chip); item.appendChild(ta); item.appendChild(del);
       frag.appendChild(item);
@@ -750,6 +787,7 @@
     els.aiOutlineBtn.disabled = !has || state.outlineBusy;
     if(has) scheduleOutline();
     else { state.outline = null; renderOutline(); }
+    persistSession();
   }
   els.addSegment.addEventListener("click", function(){
     var t = els.audio.src ? (els.audio.currentTime || 0) : recElapsed();
@@ -1431,6 +1469,7 @@
       ab.appendChild(aul);els.outlineResult.appendChild(ab);
     }
     var meta=document.createElement("p");meta.className="outline-meta";
+    persistSession();
     meta.textContent="整理方式："+(o.source||"本地規則")+"。小點保留原句和時間，方便核對；標題由關鍵詞／明確分點生成。";
     els.outlineResult.appendChild(meta);
   }
@@ -1477,9 +1516,14 @@
     add("maxBufferSize",d.maxBufferSize); add("maxStorageBufferBindingSize",d.maxStorageBufferBindingSize);
     add("crossOriginIsolated",d.crossOriginIsolated); add("secureContext",d.secureContext);
     add("hardwareConcurrency",d.hardwareConcurrency); add("deviceMemory",d.deviceMemory);
-    add("storage usage/quota",d.storageEstimate); add("platform",d.platform);
-    add("最後下載檔案",d.lastFile); add("最後下載進度",d.lastLoadedTotal);
+    add("模型緩存實際占用（OPFS 逐檔合計）",d.opfsModelBytesText);
+    add("瀏覽器存儲估算 usage/quota（navigator.storage.estimate，非模型實際占用）",d.storageEstimate);
+    add("持久化存儲",d.storagePersisted); add("platform",d.platform);
+    add("最後下載檔案",d.lastFile); add("真實唯一文件進度",d.lastLoadedTotal);
     add("下載方式",d.downloadMode); add("續傳起點",d.resumeOffset);
+    add("上下文預算",d.contextBudget); add("上次階段",d.previousStage);
+    add("恢復標記",d.recoveredAfterReload?"頁面重載後恢復；疑似頁面重載/內存壓力（不能斷定）":"");
+    add("恢復說明",d.recoveryNote); add("診斷更新時間",d.updatedAt);
     if(d.generationError) add("生成模型原始錯誤",d.generationError.name+": "+d.generationError.message);
     if(d.fallbackError) add("後備模型原始錯誤",d.fallbackError.name+": "+d.fallbackError.message);
     if(d.error) add("原始錯誤",d.error.name+": "+d.error.message);
@@ -1488,6 +1532,28 @@
     var b=document.createElement("b"); b.textContent="本地模型診斷（真機排查用）";
     els.outlineDiagnostics.appendChild(b);
     els.outlineDiagnostics.appendChild(document.createTextNode(lines.join("\n")||"尚未運行。"));
+    try{
+      outlineDiagState.updatedAt=new Date().toISOString();
+      localStorage.setItem(SWT_DIAG_KEY,JSON.stringify(outlineDiagState));
+    }catch(e){}
+  }
+  function restoreOutlineDiagnostics(){
+    try{
+      var prev=JSON.parse(localStorage.getItem(SWT_DIAG_KEY)||"null");
+      if(!prev)return;
+      outlineDiagState=prev;
+      var recovery=outlineRecoveryDecision(prev);
+      if(recovery){
+        Object.keys(recovery).forEach(function(k){outlineDiagState[k]=recovery[k];});
+        if(state.segments.length&&!state.outline)refreshLocalOutline();
+        else if(state.outline)renderOutline();
+        els.summaryProgress.hidden=false;
+        els.summaryProgressText.textContent="上次本地生成中斷，文字稿已恢復；已顯示規則後備大綱（不是 Qwen 生成）。";
+        els.summaryProgressBar.style.width="100%";
+        toast("上次生成中斷，文字稿已恢復");
+      }
+      renderOutlineDiagnostics();
+    }catch(e){}
   }
   function resetOutlineDiagnostics(model){
     outlineProgressMax=0;
@@ -1598,6 +1664,7 @@
       majors:majors,actions:actions,
       source:"本地小模型語義摘要（"+modelName+"，免 Key，文字不上傳）"};
   }
+  restoreOutlineDiagnostics();
   els.smartOutlineBtn.addEventListener("click",function(){
     var sentences=outlineSentences();
     if(!sentences.length||state.outlineBusy)return;
@@ -1614,6 +1681,7 @@
     }
     sentences.forEach(function(s,i){s.idx=i;});
     var model=els.summaryModel.value;
+    persistSessionNow();
     state.outlineBusy=true;updateStats();
     els.smartOutlineBtn.textContent="智能大綱生成中…";
     resetOutlineDiagnostics(model.indexOf("gen:")===0?model.slice(4):model);
@@ -1633,7 +1701,8 @@
         renderOutlineDiagnostics(Object.assign({},err&&err.diagnostics||{},
           {stage:"generation-failed",generationError:outlineErrorInfo(err)}));
         summaryProgress(null,"生成模型失敗，改用約24MB bge-small 語義後備…","fallback-download");
-        return window.SWTSummary.embed(sentences.map(function(s){return s.text;}),{
+        return Promise.resolve(window.SWTSummary.releaseGenerator&&window.SWTSummary.releaseGenerator()).then(function(){
+          return window.SWTSummary.embed(sentences.map(function(s){return s.text;}),{
           model:"Xenova/bge-small-zh-v1.5",
           onProgress:function(pct,text,stage,diag){
             var mapped=pct==null?null:Math.max(outlineProgressMax,Math.min(98,outlineProgressMax+(100-outlineProgressMax)*pct/100));
@@ -1654,10 +1723,11 @@
           toast("本地模型都失敗，已保留規則大綱；請看診斷區");
           refreshLocalOutline();
         });
+        });
       }).finally(function(){
         state.outlineBusy=false;
         els.smartOutlineBtn.textContent="智能大綱 · 本地生成（免 Key）";
-        updateStats();
+        updateStats(); persistSessionNow();
       });
       return;
     }
@@ -1798,6 +1868,7 @@
     }
     state.segments = [];
     state.outline = null; state.outlineMode = "local";
+    try{localStorage.removeItem(SWT_SESSION_KEY);localStorage.removeItem(SWT_DIAG_KEY);}catch(e){}
     renderSegments();
     resetClear();
     toast("文字稿已清空");
@@ -1829,7 +1900,9 @@
     toast("已下載 shengwentong-free.html，發給別人雙擊就能用");
   });
 
+  var restoredSession=restoreSession();
   renderSegments();
+  if(restoredSession&&state.outline)renderOutline();
   syncPlayIcon();
 })();
 </script>
@@ -1880,6 +1953,12 @@ async function decodeTo16kMono(blob){
 }
 const LANG = {"zh-CN":"chinese","zh-TW":"chinese","yue-Hant-HK":"cantonese","en-US":"english"};
 window.SWTWhisper = {
+  async releaseAll(){
+    for(const k of Object.keys(pipelines)){
+      try{ if(pipelines[k].dispose) await pipelines[k].dispose(); }catch(e){}
+      delete pipelines[k];
+    }
+  },
   async transcribeBlob(blob, opts){
     opts = opts || {};
     const onProgress = opts.onProgress || (()=>{});
@@ -1904,7 +1983,7 @@ window.SWTWhisper = {
 const SUMMARY_LIB_URL = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js";
 const SUMMARY_LIB_LABEL = "@huggingface/transformers@4.3.2";
 const GEN_MODEL_INFO = {
-  "onnx-community/Qwen3-0.6B-ONNX-OPT": {label:"Qwen3-0.6B", q4f16MB:364, q4MB:412, webgpuDtype:"q4f16", licence:"Apache-2.0"},
+  "onnx-community/Qwen3-0.6B-ONNX-OPT": {label:"Qwen3-0.6B", q4f16MB:355, q4MB:412, webgpuDtype:"q4f16", licence:"Apache-2.0"},
   "onnx-community/granite-4.0-h-350m-ONNX": {label:"Granite-4.0-H-350M", q4f16MB:265, q4MB:265, webgpuDtype:"q4", licence:"Apache-2.0"},
   "onnx-community/LFM2.5-350M-ONNX": {label:"LFM2.5-350M", q4f16MB:258, q4MB:297, webgpuDtype:"q4", licence:"LFM Open License v1.0（年收入門檻）"}
 };
@@ -1924,52 +2003,103 @@ function enrichError(err, diagnostics){
   e.diagnostics = Object.assign({}, diagnostics || {});
   return e;
 }
-async function storageEstimateText(){
+function bytesText(n){
+  if(typeof n!=="number"||!isFinite(n))return "unknown";
+  return (n/1000000).toFixed(1)+"MB（"+n+" bytes）";
+}
+async function storageDiagnostics(model){
+  const out={storageEstimate:"unknown",storagePersisted:"unknown",opfsModelBytesText:"unknown（OPFS 不可用或尚無模型文件）"};
   try{
-    if(!navigator.storage || !navigator.storage.estimate) return "unknown";
-    const est = await navigator.storage.estimate();
-    const mb = (n)=>typeof n==="number" ? Math.round(n/1048576)+"MB" : "?";
-    return mb(est.usage)+" / "+mb(est.quota);
-  }catch(e){ return "unknown"; }
+    if(navigator.storage&&navigator.storage.estimate){
+      const est=await navigator.storage.estimate();
+      out.storageEstimate=bytesText(est.usage)+" / "+bytesText(est.quota)+"（估算，含本站全部存儲）";
+    }
+    if(navigator.storage&&navigator.storage.persisted)out.storagePersisted=String(await navigator.storage.persisted());
+  }catch(e){}
+  try{
+    if(navigator.storage&&navigator.storage.getDirectory){
+      const root=await navigator.storage.getDirectory();
+      const dir=await root.getDirectoryHandle("shengwentong-models-v1",{create:false});
+      let modelBytes=0,allBytes=0,modelFiles=0;
+      for await (const entry of dir.values()){
+        if(entry.kind!=="file")continue;
+        const f=await entry.getFile(); allBytes+=f.size;
+        let decoded=""; try{decoded=decodeURIComponent(entry.name);}catch(e){}
+        if(!model||decoded.indexOf(model+"/")===0){modelBytes+=f.size;modelFiles++;}
+      }
+      out.opfsModelBytes=modelBytes; out.opfsAllModelBytes=allBytes;
+      out.opfsModelBytesText=bytesText(modelBytes)+"，"+modelFiles+" 個文件；全部模型 "+bytesText(allBytes);
+    }
+  }catch(e){/* no OPFS dir yet */}
+  return out;
+}
+async function storageEstimateText(){return (await storageDiagnostics()).storageEstimate;}
+function createUniqueProgressTracker(manifestTotals){
+  const files=new Map();
+  Object.keys(manifestTotals||{}).forEach(file=>{
+    const total=Number(manifestTotals[file]||0);
+    if(total>0)files.set(file,{total:total,loaded:0,totalLocked:true});
+  });
+  function ensure(file){
+    if(!files.has(file))files.set(file,{total:0,loaded:0,totalLocked:false});
+    return files.get(file);
+  }
+  return {
+    setTotal(file,total){
+      total=Number(total||0); if(!(total>0))return this.snapshot();
+      const f=ensure(file);
+      if(!f.totalLocked){f.total=total;f.totalLocked=true;}
+      f.loaded=Math.min(f.loaded,f.total);
+      return this.snapshot();
+    },
+    setLoaded(file,loaded,total){
+      if(total)this.setTotal(file,total);
+      const f=ensure(file);
+      loaded=Math.max(0,Number(loaded||0));
+      f.loaded=Math.max(f.loaded,f.total?Math.min(loaded,f.total):loaded);
+      return this.snapshot();
+    },
+    complete(file,total){
+      if(total)this.setTotal(file,total);
+      const f=ensure(file); if(f.total)f.loaded=f.total;
+      return this.snapshot();
+    },
+    snapshot(){
+      let loaded=0,total=0,complete=true;
+      files.forEach(f=>{loaded+=f.loaded;total+=f.total;if(!f.total||f.loaded<f.total)complete=false;});
+      const ratio=total?Math.max(0,Math.min(1,loaded/total)):0;
+      return {loaded:loaded,total:total,ratio:ratio,complete:complete&&total>0,
+        percent:complete&&total?100:Math.floor(ratio*100),
+        text:(loaded/1000000).toFixed(1)+"/"+(total/1000000).toFixed(1)+"MB"};
+    },
+    fileCount(){return files.size;}
+  };
 }
 function makeByteProgress(onProgress, opts){
-  const files = new Map();
-  const state = opts.state || {};
-  state.stage = opts.stage;
+  const tracker=createUniqueProgressTracker({});
+  const state=opts.state||{}; state.stage=opts.stage;
   return function(e){
-    if(!e) return;
-    if(e.file && (e.status==="progress" || e.status==="done" || e.status==="download" || e.status==="initiate")){
-      const prev = files.get(e.file) || {loaded:0,total:0,progress:0};
-      const total = Number(e.total || prev.total || 0);
-      let loaded = Number(e.loaded || 0);
-      if(e.status==="done" && total) loaded = total;
-      if(!loaded && total && typeof e.progress==="number") loaded = total * e.progress / 100;
-      files.set(e.file, {
-        loaded:Math.max(prev.loaded, loaded || 0),
-        total:Math.max(prev.total, total || 0),
-        progress:Math.max(prev.progress, Number(e.progress || 0))
-      });
-      state.stage = opts.stage;
-      state.lastFile = e.file;
-    }
-    let loaded=0,total=0;
-    files.forEach((v)=>{ loaded+=Math.min(v.loaded, v.total||v.loaded); total+=v.total; });
-    const denominator=Math.max(total, Number(opts.expectedBytes||0));
-    if(denominator>0 && loaded>0){
-      const ratio=Math.max(0,Math.min(1,loaded/denominator));
-      const pct=opts.from+(opts.to-opts.from)*ratio;
-      state.loaded=loaded; state.total=denominator;
-      state.lastLoadedTotal=Math.round(loaded/1000000)+"/"+Math.round(denominator/1000000)+"MB";
-      onProgress(pct,
-        opts.label+" "+Math.round(ratio*100)+"%（"+state.lastLoadedTotal+"，首次下載，之後緩存）",
-        opts.stage, Object.assign({},opts.diag||{},state));
+    if(!e)return;
+    if(e.file&&(e.status==="progress"||e.status==="done"||e.status==="download"||e.status==="initiate")){
+      const total=Number(e.total||0);
+      let loaded=Number(e.loaded||0);
+      if(e.status==="done"&&total)loaded=total;
+      if(!loaded&&total&&typeof e.progress==="number")loaded=total*e.progress/100;
+      const snap=tracker.setLoaded(e.file,loaded,total||undefined);
+      state.stage=opts.stage; state.lastFile=e.file;
+      state.loaded=snap.loaded; state.total=snap.total; state.lastLoadedTotal=snap.text;
+      if(snap.total>0&&snap.loaded>0){
+        onProgress(opts.from+(opts.to-opts.from)*snap.ratio,
+          opts.label+" "+snap.percent+"%（"+snap.text+"，唯一文件字節，之後緩存）",
+          opts.stage,Object.assign({},opts.diag||{},state));
+      }
     }else if(e.status==="ready"){
       state.stage=opts.readyStage;
       onProgress(opts.to,opts.readyText,opts.readyStage,Object.assign({},opts.diag||{},state));
     }
   };
 }
-const MODEL_CHUNK_BYTES = 8*1024*1024;
+const MODEL_CHUNK_BYTES = 4*1024*1024;
 function modelFileKey(model,file){ return encodeURIComponent(model+"/"+file); }
 async function opfsModelFile(model,file,create){
   if(!navigator.storage || !navigator.storage.getDirectory) return null;
@@ -1995,121 +2125,154 @@ async function writeOpfsAt(handle,offset,bytes,truncate){
     throw err;
   }
 }
-async function downloadModelFileResumable(model,file,url,onBytes,state){
+async function downloadModelFileResumable(model,file,url,onBytes,state,knownTotal){
   const handle=await opfsModelFile(model,file,true).catch(()=>null);
-  if(!handle){
-    state.downloadMode="OPFS 不可用，普通 fetch（無續傳）";
-    const res=await fetch(url,{cache:"no-store"});
-    if(!res.ok) throw new Error("模型下載 HTTP "+res.status+" "+file);
-    return await res.blob();
-  }
+  if(!handle)throw new Error("OPFS 不可用：為避免把約355MB權重整份塞進內存，已停止生成模型下載");
   let existing=await handle.getFile();
   let meta=modelFileMeta(model,file)||{};
-  let total=Number(meta.total||0), offset=existing.size;
-  state.downloadMode="OPFS 分片續傳（8MB/片）";
-  state.resumeOffset=offset+" bytes";
-  if(meta.complete && total && offset===total){
-    onBytes && onBytes(offset,total,file);
+  let total=Number(knownTotal||meta.total||0), offset=existing.size;
+  state.downloadMode="OPFS 分片續傳（4MB/片，逐檔順序下載）";
+  state.resumeOffset=offset+" bytes"; state.lastFile=file;
+  if(total&&offset>total){await writeOpfsAt(handle,0,new Uint8Array(0),true);offset=0;meta={};}
+  if(meta.complete&&total&&offset===total){
+    onBytes&&onBytes(file,offset,total);
     return existing;
   }
   let rangeFailed=false;
-  for(let attempt=0; attempt<8 && (!total || offset<total); attempt++){
+  for(let attempt=0;attempt<8&&(!total||offset<total);attempt++){
     try{
       state.stage="download"; state.lastFile=file;
-      state.loaded=offset; state.total=total||state.total||0;
-      state.lastLoadedTotal=Math.round(offset/1000000)+"/"+(total?Math.round(total/1000000):"?")+"MB";
       const headers=rangeFailed?{}:{Range:"bytes="+offset+"-"+(offset+MODEL_CHUNK_BYTES-1)};
       const res=await fetch(url,{headers:headers,cache:"no-store"});
       if(res.status===416){
         const m=/\/(\d+)\s*$/.exec(res.headers.get("content-range")||"");
-        if(m) total=Number(m[1]);
+        if(m)total=Number(m[1]);
         break;
       }
-      if(!res.ok) throw new Error("模型下載 HTTP "+res.status+" "+file);
-      const range=res.headers.get("content-range")||"";
-      const rangeMatch=/bytes\s+(\d+)-(\d+)\/(\d+)/i.exec(range);
-      if(res.status===206 && rangeMatch){
-        total=Number(rangeMatch[3]);
+      if(!res.ok)throw new Error("模型下載 HTTP "+res.status+" "+file);
+      const rangeMatch=/bytes\s+(\d+)-(\d+)\/(\d+)/i.exec(res.headers.get("content-range")||"");
+      if(res.status===206&&rangeMatch){
+        if(!total)total=Number(rangeMatch[3]);
         const buf=await res.arrayBuffer();
-        if(!buf.byteLength) break;
+        if(!buf.byteLength)break;
         await writeOpfsAt(handle,offset,buf,false);
         offset+=buf.byteLength;
       }else{
         const len=Number(res.headers.get("content-length")||0);
-        if(len) total=len;
-        if(offset>0){
-          await writeOpfsAt(handle,0,new Uint8Array(0),true);
-          offset=0;
-        }
-        if(!res.body || !res.body.getReader){
+        if(len&&!total)total=len;
+        if(offset>0){await writeOpfsAt(handle,0,new Uint8Array(0),true);offset=0;}
+        const reader=res.body&&res.body.getReader?res.body.getReader():null;
+        if(!reader){
           const buf=await res.arrayBuffer();
           await writeOpfsAt(handle,0,buf,true);
           offset=buf.byteLength; total=total||offset;
         }else{
-          const reader=res.body.getReader();
           while(true){
             const part=await reader.read();
-            if(part.done) break;
-            if(part.value && part.value.byteLength){
+            if(part.done)break;
+            if(part.value&&part.value.byteLength){
               await writeOpfsAt(handle,offset,part.value,false);
               offset+=part.value.byteLength;
-              state.loaded=offset; state.total=total;
-              state.lastLoadedTotal=Math.round(offset/1000000)+"/"+(total?Math.round(total/1000000):"?")+"MB";
-              onBytes && onBytes(offset,total,file);
+              onBytes&&onBytes(file,offset,total);
             }
           }
         }
       }
       saveModelFileMeta(model,file,{total:total,complete:!!(total&&offset>=total)});
-      onBytes && onBytes(offset,total,file);
+      onBytes&&onBytes(file,offset,total);
       attempt=-1;
     }catch(err){
       const current=await handle.getFile().catch(()=>null);
-      if(current) offset=current.size;
-      state.resumeOffset=offset+" bytes";
-      state.lastFile=file; state.loaded=offset; state.total=total;
-      state.lastLoadedTotal=Math.round(offset/1000000)+"/"+(total?Math.round(total/1000000):"?")+"MB";
-      if(!rangeFailed && offset===0 && err && err.name==="TypeError"){
+      if(current)offset=current.size;
+      state.resumeOffset=offset+" bytes"; state.lastFile=file;
+      onBytes&&onBytes(file,offset,total);
+      if(!rangeFailed&&offset===0&&err&&err.name==="TypeError"){
         rangeFailed=true;
         state.downloadMode="Range 被拒，改普通串流寫 OPFS；中斷後下次再試續傳";
         continue;
       }
-      if(attempt>=7) throw err;
+      if(attempt>=7)throw err;
       await new Promise(r=>setTimeout(r,Math.min(8000,700*Math.pow(2,attempt))));
     }
   }
   const done=await handle.getFile();
-  if(total && done.size!==total) throw new Error("模型檔案未下完整："+file+" "+done.size+"/"+total);
+  if(total&&done.size!==total)throw new Error("模型檔案未下完整："+file+" "+done.size+"/"+total);
   saveModelFileMeta(model,file,{total:total||done.size,complete:true});
+  onBytes&&onBytes(file,done.size,total||done.size);
   return done;
 }
-function installResumableModelFetch(tf,model,expectedBytes,onProgress,diag,state){
+async function probeModelFileTotal(model,file,url){
+  const meta=modelFileMeta(model,file);
+  if(meta&&meta.complete&&Number(meta.total)>0)return Number(meta.total);
+  const res=await fetch(url,{headers:{Range:"bytes=0-0"},cache:"no-store"});
+  try{
+    if(!res.ok)throw new Error("模型清單探測 HTTP "+res.status+" "+file);
+    const m=/\/(\d+)\s*$/.exec(res.headers.get("content-range")||"");
+    if(m)return Number(m[1]);
+    const len=Number(res.headers.get("content-length")||0);
+    if(res.status===200&&len>1)return len;
+    throw new Error("無法取得真實文件大小："+file);
+  }finally{
+    try{if(res.body)await res.body.cancel();}catch(e){}
+  }
+}
+async function prepareModelManifest(model,dtype,onProgress,diag,state){
+  const required=["config.json","tokenizer.json","tokenizer_config.json",
+    "onnx/model_"+dtype+".onnx","onnx/model_"+dtype+".onnx_data"];
+  const optional=["generation_config.json","chat_template.jinja","special_tokens_map.json","added_tokens.json"];
+  const files=[]; const totals={};
+  state.stage="manifest";
+  onProgress(3,"核對模型文件清單與真實大小…","manifest",Object.assign({},diag,state));
+  for(const file of required){
+    totals[file]=await probeModelFileTotal(model,file,"https://huggingface.co/"+model+"/resolve/main/"+file);
+    files.push(file);
+  }
+  for(const file of optional){
+    try{
+      totals[file]=await probeModelFileTotal(model,file,"https://huggingface.co/"+model+"/resolve/main/"+file);
+      files.push(file);
+    }catch(e){/* optional tokenizer/config file absent in this repo */}
+  }
+  const tracker=createUniqueProgressTracker(totals);
+  const prepared=new Map();
+  const report=(file,loaded,total)=>{
+    const snap=tracker.setLoaded(file,loaded,total);
+    state.stage="download";state.lastFile=file;state.loaded=snap.loaded;state.total=snap.total;
+    state.lastLoadedTotal=snap.text;state.manifestFiles=files.length;
+    onProgress(5+51*snap.ratio,
+      "下載生成模型 "+snap.percent+"%（"+snap.text+"，唯一文件字節，分片續傳）",
+      "download",Object.assign({},diag,state));
+  };
+  for(const file of files){
+    const blob=await downloadModelFileResumable(model,file,
+      "https://huggingface.co/"+model+"/resolve/main/"+file,report,state,totals[file]);
+    tracker.complete(file,totals[file]); prepared.set(file,blob);
+    const snap=tracker.snapshot();
+    state.loaded=snap.loaded;state.total=snap.total;state.lastLoadedTotal=snap.text;
+  }
+  const snap=tracker.snapshot();
+  Object.assign(state,await storageDiagnostics(model));
+  onProgress(56,"模型文件已完整寫入 OPFS（"+snap.text+"），載入會話中…","load-session",
+    Object.assign({},diag,state));
+  return {files:prepared,totals:totals,tracker:tracker,totalBytes:snap.total};
+}
+function installLocalModelFetch(tf,model,prepared){
   const originalFetch=(tf.env.fetch||fetch).bind(window);
   tf.env.useBrowserCache=false;
   tf.env.useCustomCache=false;
-  const perFile=new Map();
-  function report(file,loaded,total){
-    perFile.set(file,{loaded:loaded,total:total||0});
-    let sum=0; perFile.forEach(v=>{sum+=v.loaded;});
-    const denominator=Math.max(expectedBytes||0,sum);
-    const ratio=denominator?Math.min(1,sum/denominator):0;
-    state.stage="download"; state.lastFile=file; state.loaded=sum; state.total=denominator;
-    state.lastLoadedTotal=Math.round(sum/1000000)+"/"+Math.round(denominator/1000000)+"MB";
-    onProgress(5+51*ratio,
-      "下載生成模型 "+Math.round(ratio*100)+"%（"+state.lastLoadedTotal+"，分片續傳，之後離線）",
-      "download",Object.assign({},diag,state));
-  }
   tf.env.fetch=async function(input,init){
     const url=typeof input==="string"?input:(input&&input.url)||String(input||"");
     const marker="/resolve/main/";
-    if(url.indexOf("huggingface.co/")<0 || url.indexOf(marker)<0 || url.indexOf(model)<0){
+    if(url.indexOf("huggingface.co/")<0||url.indexOf(marker)<0||url.indexOf(model)<0){
       return originalFetch(input,init);
     }
     const file=decodeURIComponent(url.slice(url.indexOf(marker)+marker.length).split("?")[0]);
-    const blob=await downloadModelFileResumable(model,file,url,report,state);
-    return new Response(blob,{status:200,headers:{"content-length":String(blob.size),"content-type":"application/octet-stream"}});
+    const blob=prepared.files.get(file);
+    if(!blob)throw new Error("模型清單外文件未預下載，已阻止重複大文件下載："+file);
+    return new Response(blob,{status:200,headers:{"content-length":String(blob.size),
+      "content-type":file.endsWith(".json")?"application/json":"application/octet-stream"}});
   };
-  return report;
+  return function restoreFetch(){tf.env.fetch=originalFetch;prepared.files.clear();};
 }
 async function importSummaryLib(diag, onDiagnostic){
   try{
@@ -2128,13 +2291,14 @@ async function getEmbedder(model, onProgress, onDiagnostic){
   const diag = Object.assign(diagBase(model),{
     stage:"fallback-preflight", device:"wasm", dtype:"q8",
     chosenPath:"wasm/q8（單一路徑）", adapterAvailable:"not-checked-for-wasm",
-    shaderF16:"not-needed", storageEstimate:await storageEstimateText()
+    shaderF16:"not-needed", ...(await storageDiagnostics(model))
   });
   onDiagnostic && onDiagnostic(diag);
+  if(window.SWTWhisper&&window.SWTWhisper.releaseAll)await window.SWTWhisper.releaseAll().catch(()=>{});
   const tf = await importSummaryLib(diag,onDiagnostic);
   const progressState={stage:"fallback-download"};
   const progress = makeByteProgress(onProgress,{
-    from:5,to:68,label:"下載語義小模型",stage:"fallback-download",expectedBytes:24*1048576,state:progressState,
+    from:5,to:68,label:"下載語義小模型",stage:"fallback-download",state:progressState,
     readyText:"語義小模型就緒，理解文字中…",readyStage:"fallback-load",diag:diag
   });
   try{
@@ -2183,7 +2347,7 @@ async function chooseGeneratorPath(model,onDiagnostic){
   const info=GEN_MODEL_INFO[model] || {label:model,q4f16MB:0,q4MB:0};
   const diag=Object.assign(diagBase(model),{
     stage:"preflight",adapterAvailable:false,shaderF16:false,
-    storageEstimate:await storageEstimateText()
+    ...(await storageDiagnostics(model))
   });
   let adapter=null;
   if(navigator.gpu){
@@ -2217,42 +2381,69 @@ async function chooseGeneratorPath(model,onDiagnostic){
   onDiagnostic && onDiagnostic(diag);
   return {info:info,diag:diag,device:device,dtype:dtype,sizeMB:sizeMB};
 }
+async function releaseGenerator(){
+  if(genPipe){
+    try{if(genPipe.dispose)await genPipe.dispose();}catch(e){}
+    try{if(genPipe.model&&genPipe.model.dispose)await genPipe.model.dispose();}catch(e){}
+  }
+  genPipe=null;genPipeKey="";
+}
+async function releaseEmbedders(){
+  for(const k of Object.keys(embedders)){
+    try{if(embedders[k].dispose)await embedders[k].dispose();}catch(e){}
+    delete embedders[k];
+  }
+}
 async function getGenerator(model,onProgress,onDiagnostic){
   const choice=await chooseGeneratorPath(model,onDiagnostic);
   const key=model+"|"+choice.device+"|"+choice.dtype;
-  if(genPipe && genPipeKey===key) return {pipe:genPipe,choice:choice};
+  if(genPipe&&genPipeKey===key)return {pipe:genPipe,choice:choice};
+  await releaseGenerator(); await releaseEmbedders();
+  if(window.SWTWhisper&&window.SWTWhisper.releaseAll)await window.SWTWhisper.releaseAll().catch(()=>{});
+  try{if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist();}catch(e){}
   const tf=await importSummaryLib(choice.diag,onDiagnostic);
-  const expectedBytes=Math.round((choice.sizeMB||0)*1000000);
-  const state={stage:"download",downloadMode:"OPFS 分片續傳（8MB/片）"};
-  const report=installResumableModelFetch(tf,model,expectedBytes,onProgress,choice.diag,state);
-  const progress=makeByteProgress(onProgress,{
-    from:5,to:56,label:"下載生成模型 "+choice.info.label+" "+choice.device+"/"+choice.dtype,
-    stage:"download",expectedBytes:expectedBytes,state:state,
-    readyText:"生成模型檔案就緒，載入會話中…",readyStage:"load-session",diag:choice.diag
-  });
+  const state={stage:"manifest",downloadMode:"OPFS 分片續傳（4MB/片，逐檔順序下載）",
+    contextBudget:"輸入每段≤1000字，輸出≤320 tokens，關閉思考"};
   try{
-    onProgress(5,"下載生成模型 "+choice.info.label+"（"+choice.device+"/"+choice.dtype+"，首次約"+choice.sizeMB+"MB，分片續傳）…",
-      "download",Object.assign({},choice.diag,state));
-    const dataFile="onnx/model_"+choice.dtype+".onnx_data";
-    await downloadModelFileResumable(model,dataFile,
-      "https://huggingface.co/"+model+"/resolve/main/"+dataFile,report,state);
+    const prepared=await prepareModelManifest(model,choice.dtype,onProgress,choice.diag,state);
+    var restoreFetch=installLocalModelFetch(tf,model,prepared);
     state.stage="load-session";
-    onProgress(57,"模型權重已完整寫入本機，載入會話中…","load-session",Object.assign({},choice.diag,state));
+    const dataFile="onnx/model_"+choice.dtype+".onnx_data";
     const pipe=await tf.pipeline("text-generation",model,{
-      device:choice.device,dtype:choice.dtype,progress_callback:progress
+      device:choice.device,dtype:choice.dtype,
+      use_external_data_format:false,
+      session_options:{
+        executionMode:"sequential",
+        graphOptimizationLevel:"basic",
+        enableCpuMemArena:false,
+        enableMemPattern:false,
+        intraOpNumThreads:1,
+        interOpNumThreads:1,
+        externalData:[{path:"model_"+choice.dtype+".onnx_data",data:prepared.files.get(dataFile)}]
+      },
+      progress_callback:function(e){
+        // Bytes are reported only by prepareModelManifest's unique tracker.
+        // Transformers callbacks must not recount the same files.
+        if(e&&e.file)state.lastFile=e.file;
+      }
     });
+    restoreFetch();
+    Object.assign(state,await storageDiagnostics(model));
     state.stage="load-session";
     onProgress(60,"生成模型載入完成，準備生成…","load-session",Object.assign({},choice.diag,state));
-    genPipe=pipe; genPipeKey=key;
-    return {pipe:pipe,choice:choice};
+    genPipe=pipe;genPipeKey=key;
+    return {pipe:pipe,choice:choice,state:state};
   }catch(err){
+    try{if(restoreFetch)restoreFetch();}catch(e){}
+    await releaseGenerator().catch(()=>{});
+    Object.assign(state,await storageDiagnostics(model).catch(()=>({})));
     throw enrichError(err,Object.assign({},choice.diag,state,{stage:state.stage||"download"}));
   }
 }
 function outlinePrompt(chunk){
   const lines=chunk.map(s=>"["+s.idx+"] "+s.text).join("\n");
   return [
-    {role:"system",content:"你是會議紀要編輯。把口語逐字稿改寫成真大綱，只用稿中事實，不編造。只輸出單行緊湊JSON，不要換行縮排，不要解釋。JSON鍵固定為summary、majors、actions；每個major只有title和points；每個point和action只有text和src，src是原句編號數字。大點3-6個按話題分，標題4-12字；每大點2-4個凝練小點，改寫壓縮並保留數字、人名、期限和結論；src必須存在。中英粵混雜稿用繁體中文寫大綱，專有名詞保留原文。"},
+    {role:"system",content:"你是會議紀要編輯。把口語逐字稿改寫成真大綱，只用稿中事實，不編造。只輸出單行緊湊JSON，不要換行縮排，不要解釋。JSON鍵固定為summary、majors、actions；每個major只有title和points；每個point和action只有text和src，src是原句編號數字。大點2-5個按話題分，標題4-12字；每大點1-3個凝練小點，改寫壓縮並保留數字、人名、期限和結論；src必須存在。中英粵混雜稿用繁體中文寫大綱，專有名詞保留原文。"},
     {role:"user",content:"逐字稿（每行開頭是原句編號）:\n"+lines}
   ];
 }
@@ -2330,7 +2521,7 @@ window.SWTSummary.generateOutline=async function(sentences,opts){
   const pipe=loaded.pipe, choice=loaded.choice;
   const chunks=[]; let cur=[],curLen=0;
   for(const s of sentences){
-    if(cur.length && curLen+s.text.length>3200){chunks.push(cur);cur=[];curLen=0;}
+    if(cur.length && curLen+s.text.length>1000){chunks.push(cur);cur=[];curLen=0;}
     cur.push(s);curLen+=s.text.length;
   }
   if(cur.length) chunks.push(cur);
@@ -2339,16 +2530,17 @@ window.SWTSummary.generateOutline=async function(sentences,opts){
     const chunkChars=chunks[i].reduce((a,s)=>a+s.text.length,0);
     onProgress(61+Math.round(34*i/chunks.length),
       "生成大綱中 "+(i+1)+"/"+chunks.length+" 段…（"+choice.device+"/"+choice.dtype+" 本地生成）",
-      "generate",choice.diag);
+      "generate",Object.assign({},choice.diag,loaded.state||{},
+        {contextBudget:"第"+(i+1)+"/"+chunks.length+"段，輸入"+chunkChars+"字，輸出≤320 tokens，關閉思考"}));
     let out;
     try{
       out=await pipe(outlinePrompt(chunks[i]),{
-        max_new_tokens:Math.min(768,Math.max(512,Math.round(448+chunkChars/5))),
-        do_sample:false,repetition_penalty:1.05,
+        max_new_tokens:Math.min(320,Math.max(224,Math.round(192+chunkChars/4))),
+        do_sample:false,repetition_penalty:1.0,return_full_text:false,
         tokenizer_encode_kwargs:{enable_thinking:false}
       });
     }catch(err){
-      throw enrichError(err,Object.assign({},choice.diag,{stage:"generate"}));
+      throw enrichError(err,Object.assign({},choice.diag,loaded.state||{},{stage:"generate"}));
     }
     let text="";
     const gen=out && out[0] && out[0].generated_text;
@@ -2363,7 +2555,7 @@ window.SWTSummary.generateOutline=async function(sentences,opts){
     throw enrichError(new Error("生成結果無法解析為大綱 JSON"),
       Object.assign({},choice.diag,{stage:"parse"}));
   }
-  onProgress(98,"生成完成，整理大綱…","generate",choice.diag);
+  onProgress(98,"生成完成，整理大綱…","parse",Object.assign({},choice.diag,loaded.state||{}));
   if(outlines.length===1) return outlines[0];
   return {
     summary:outlines.map(o=>o.summary).filter(Boolean).join("；").slice(0,200),
@@ -2372,6 +2564,8 @@ window.SWTSummary.generateOutline=async function(sentences,opts){
     source:outlines[0].source
   };
 };
+window.SWTSummary.releaseGenerator=releaseGenerator;
+window.SWTSummary._test={createUniqueProgressTracker:createUniqueProgressTracker};
 </script>
 </body>
 </html>
