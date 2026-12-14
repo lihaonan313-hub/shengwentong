@@ -208,6 +208,8 @@
   .cleanup-btn{border-color:rgba(255,59,48,.45);color:var(--red)}
   .cleanup-result{margin-top:12px;padding:12px 14px;border-radius:16px;background:rgba(255,59,48,.07);border:1px solid rgba(255,59,48,.28);color:var(--ink-2);font:12.5px/1.7 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere}
   .cleanup-result b{display:block;color:var(--ink);font-size:13.5px;margin-bottom:4px}
+  .storage-diag-result{margin-top:12px;padding:12px 14px;border-radius:16px;background:rgba(48,209,88,.07);border:1px solid rgba(48,209,88,.28);color:var(--ink-2);font:12.5px/1.7 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere}
+  .storage-diag-result b{display:block;color:var(--ink);font-size:13.5px;margin-bottom:4px}
   .cleanup-confirm-backdrop{position:fixed;inset:0;z-index:10001;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(10,20,40,.48);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
   .cleanup-confirm-backdrop[hidden]{display:none}
   .cleanup-confirm-card{width:100%;max-width:440px;max-height:calc(100dvh - 40px);overflow:auto;padding:22px;border-radius:24px;color:var(--ink);background:linear-gradient(150deg,var(--glass-strong),var(--glass) 55%,var(--glass-soft));border:1px solid var(--glass-line);box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.6)}
@@ -425,6 +427,11 @@
     </div>
     <div id="outlineDiagnostics" class="outline-diagnostics" aria-live="polite"><b>本地模型診斷</b>尚未運行。點「智能大綱」後，這裡會保留實際路徑、階段和原始錯誤，方便真機排查。</div>
     <div class="row cleanup-row">
+      <button class="btn" id="storageDiagBtn" type="button">存儲來源診斷（只讀）</button>
+      <span class="small">只列存儲位置、名稱和大小；不下載模型、不清理、不顯示 Key 值。</span>
+    </div>
+    <div id="storageDiagResult" class="storage-diag-result" aria-live="polite" hidden></div>
+    <div class="row cleanup-row">
       <button class="btn cleanup-btn" id="cleanupBtn" type="button">清理本地模型和測試數據</button>
       <span class="small">刪除本機模型緩存、文字稿、診斷、AI 設定和頁面緩存；下次使用需重新下載模型。</span>
     </div>
@@ -502,6 +509,7 @@
     summaryProgress:$("summaryProgress"), summaryProgressText:$("summaryProgressText"), summaryProgressBar:$("summaryProgressBar"), outlineDiagnostics:$("outlineDiagnostics"),
     aiOutlineBtn:$("aiOutlineBtn"), copyOutlineBtn:$("copyOutlineBtn"), mdOutlineBtn:$("mdOutlineBtn"),
     cleanupBtn:$("cleanupBtn"), cleanupResult:$("cleanupResult"),
+    storageDiagBtn:$("storageDiagBtn"), storageDiagResult:$("storageDiagResult"),
     cleanupConfirm:$("cleanupConfirm"), cleanupCancelBtn:$("cleanupCancelBtn"), cleanupConfirmBtn:$("cleanupConfirmBtn"),
     outlineResult:$("outlineResult"), aiEndpoint:$("aiEndpoint"), aiModel:$("aiModel"), aiKey:$("aiKey"), aiRemember:$("aiRemember")
   };
@@ -518,7 +526,7 @@
     audioBlob:null, audioName:"", audioExt:"webm", audioUrl:null,
     peaks:null, uploadTranscribing:false, whisperBusy:false, clearArmed:false, clearTimer:null,
     outline:null, outlineMode:"local", outlineTimer:null, outlineBusy:false,
-    cleanupBusy:false, cleanedSuppressPersist:false
+    cleanupBusy:false, cleanedSuppressPersist:false, storageDiagBusy:false
   };
 
   /* ---------- crash/reload persistence (local only) ---------- */
@@ -2316,6 +2324,261 @@
   document.addEventListener("keydown",function(event){
     if(event.key==="Escape"&&!els.cleanupConfirm.hidden) closeCleanupConfirm();
   });
+
+  /* ---------- read-only storage source diagnostic ---------- */
+  /* storage diagnostic pure helpers (also used by local tests) */
+  function sanitizeStorageUrl(url){
+    var raw=String(url||"");
+    try{
+      var u=new URL(raw);
+      var path=u.pathname||"/";
+      try{path=decodeURIComponent(path);}catch(e){}
+      return u.origin+path;
+    }catch(e){
+      return raw.split(/[?#]/)[0];
+    }
+  }
+  function storageTextBytes(text){
+    var value=String(text==null?"":text);
+    try{return new TextEncoder().encode(value).length;}
+    catch(e){return value.length*2;}
+  }
+  function storageDiagDifference(estimateUsage,enumeratedBytes){
+    if(typeof estimateUsage!=="number"||!isFinite(estimateUsage)) return null;
+    return estimateUsage-(enumeratedBytes||0);
+  }
+  /* end storage diagnostic pure helpers */
+  window.__SWT_STORAGE_DIAG_TEST__={
+    sanitizeStorageUrl:sanitizeStorageUrl,
+    storageTextBytes:storageTextBytes,
+    storageDiagDifference:storageDiagDifference
+  };
+  async function diagnoseOpfsStorage(){
+    var out={available:false,entries:[],files:[],bytes:0,fileCount:0,error:""};
+    try{
+      if(!navigator.storage||!navigator.storage.getDirectory)
+        throw new Error("OPFS getDirectory 不可用");
+      var root=await navigator.storage.getDirectory();
+      out.available=true;
+      if(!root.values) throw new Error("OPFS 根目錄不支援 values() 枚舉");
+      async function walk(entry,path){
+        if(entry.kind==="file"){
+          var file=await entry.getFile();
+          var size=file.size||0;
+          out.files.push({path:path,bytes:size});
+          return {bytes:size,files:1};
+        }
+        var bytes=0,files=0;
+        if(entry.values){
+          for await (var child of entry.values()){
+            var sub=await walk(child,path+"/"+child.name);
+            bytes+=sub.bytes; files+=sub.files;
+          }
+        }
+        return {bytes:bytes,files:files};
+      }
+      for await (var entry of root.values()){
+        var measured=await walk(entry,entry.name);
+        out.entries.push({name:entry.name,kind:entry.kind,bytes:measured.bytes,files:measured.files});
+        out.bytes+=measured.bytes; out.fileCount+=measured.files;
+      }
+      out.entries.sort(function(a,b){return b.bytes-a.bytes;});
+      out.files.sort(function(a,b){return b.bytes-a.bytes;});
+    }catch(e){ out.error=cleanupErrorText(e); }
+    return out;
+  }
+  async function diagnoseCacheStorage(){
+    var out={available:false,caches:[],knownBytes:0,entryCount:0,unknownEntries:0,error:""};
+    try{
+      if(!window.caches||!caches.keys) throw new Error("Cache Storage 不可用");
+      out.available=true;
+      var names=await caches.keys();
+      for(var i=0;i<names.length;i++){
+        var cache=await caches.open(names[i]);
+        var requests=await cache.keys();
+        var item={name:names[i],entries:[],knownBytes:0,unknownEntries:0};
+        for(var j=0;j<requests.length;j++){
+          var bytes=null;
+          try{
+            var response=await cache.match(requests[j]);
+            if(response&&response.headers){
+              var length=response.headers.get("content-length");
+              if(length!==null&&length!==""){
+                var parsed=Number(length);
+                if(isFinite(parsed)&&parsed>=0) bytes=parsed;
+              }
+            }
+          }catch(e){ bytes=null; }
+          if(bytes===null){ item.unknownEntries++; out.unknownEntries++; }
+          else { item.knownBytes+=bytes; out.knownBytes+=bytes; }
+          item.entries.push({url:sanitizeStorageUrl(requests[j].url),bytes:bytes});
+          out.entryCount++;
+        }
+        item.entries.sort(function(a,b){return (b.bytes||-1)-(a.bytes||-1);});
+        out.caches.push(item);
+      }
+      out.caches.sort(function(a,b){return b.knownBytes-a.knownBytes;});
+    }catch(e){ out.error=cleanupErrorText(e); }
+    return out;
+  }
+  async function diagnoseIndexedDbStorage(){
+    var out={available:false,enumerated:false,databases:[],error:""};
+    try{
+      if(!window.indexedDB) throw new Error("IndexedDB 不可用");
+      out.available=true;
+      if(typeof indexedDB.databases!=="function"){
+        out.error="indexedDB.databases() 不可用，無法枚舉數據庫名/版本或大小";
+        return out;
+      }
+      var dbs=await indexedDB.databases();
+      out.enumerated=true;
+      out.databases=(dbs||[]).map(function(d){
+        return {name:String(d&&d.name||"(無名)"),version:d&&d.version};
+      }).sort(function(a,b){return a.name.localeCompare(b.name);});
+    }catch(e){ out.error=cleanupErrorText(e); }
+    return out;
+  }
+  function diagnoseWebStorage(storage,label){
+    var out={label:label,available:false,keys:[],bytes:0,error:""};
+    try{
+      if(!storage) throw new Error(label+" 不可用");
+      out.available=true;
+      for(var i=0;i<storage.length;i++){
+        var key=storage.key(i);
+        if(key===null) continue;
+        var value=storage.getItem(key);
+        var valueChars=value===null?0:String(value).length;
+        var bytes=storageTextBytes(key)+storageTextBytes(value===null?"":value);
+        out.keys.push({key:key,valueChars:valueChars,bytes:bytes});
+        out.bytes+=bytes;
+      }
+      out.keys.sort(function(a,b){return b.bytes-a.bytes;});
+    }catch(e){ out.error=cleanupErrorText(e); }
+    return out;
+  }
+  async function diagnoseServiceWorkers(){
+    var out={available:false,registrations:[],error:""};
+    try{
+      if(!navigator.serviceWorker||!navigator.serviceWorker.getRegistrations)
+        throw new Error("Service Worker API 不可用，無法枚舉註冊");
+      out.available=true;
+      var regs=await navigator.serviceWorker.getRegistrations();
+      out.registrations=regs.map(function(reg){
+        var script=(reg.active&&reg.active.scriptURL)||(reg.waiting&&reg.waiting.scriptURL)||
+          (reg.installing&&reg.installing.scriptURL)||"";
+        return {scope:sanitizeStorageUrl(reg.scope||""),script:sanitizeStorageUrl(script)};
+      });
+    }catch(e){ out.error=cleanupErrorText(e); }
+    return out;
+  }
+  async function runStorageDiagnostic(){
+    if(state.storageDiagBusy) return;
+    state.storageDiagBusy=true;
+    els.storageDiagBtn.disabled=true;
+    els.storageDiagBtn.textContent="診斷中…";
+    els.storageDiagResult.hidden=false;
+    els.storageDiagResult.textContent="正在只讀枚舉本源存儲，不下載模型、不清理…";
+    var lines=[],estimate=null;
+    lines.push("Origin："+location.origin);
+    lines.push("頁面路徑："+location.pathname);
+    try{
+      if(navigator.storage&&navigator.storage.estimate){
+        estimate=await navigator.storage.estimate();
+        lines.push("storage estimate usage："+cleanupBytesText(estimate.usage));
+        lines.push("storage estimate quota："+cleanupBytesText(estimate.quota));
+        if(estimate.usageDetails){
+          Object.keys(estimate.usageDetails).sort().forEach(function(k){
+            lines.push("usageDetails."+k+"："+cleanupBytesText(estimate.usageDetails[k]));
+          });
+        }else lines.push("usageDetails：此瀏覽器未提供，無法由 estimate 直接拆分來源");
+      }else lines.push("storage estimate：不可用");
+    }catch(e){ lines.push("storage estimate 失敗："+cleanupErrorText(e)); }
+
+    var opfs=await diagnoseOpfsStorage();
+    lines.push("");
+    lines.push("OPFS："+(opfs.available?"可用":"不可用")+"；合計 "+cleanupBytesText(opfs.bytes)+"、"+opfs.fileCount+" 個文件");
+    if(opfs.error) lines.push("OPFS 無法枚舉/失敗："+opfs.error);
+    opfs.entries.forEach(function(e){
+      lines.push("- OPFS 入口 "+e.name+"（"+e.kind+"）："+cleanupBytesText(e.bytes)+"、"+e.files+" 個文件");
+    });
+    if(opfs.files.length){
+      lines.push("OPFS 最大文件（最多30個，只列路徑和大小）：");
+      opfs.files.slice(0,30).forEach(function(f){
+        lines.push("- "+f.path+"："+cleanupBytesText(f.bytes));
+      });
+      if(opfs.files.length>30) lines.push("- 其餘 "+(opfs.files.length-30)+" 個文件未逐一列出，合計已計入 OPFS 總量");
+    }
+
+    var cache=await diagnoseCacheStorage();
+    lines.push("");
+    lines.push("Cache Storage："+(cache.available?"可用":"不可用")+"；"+cache.caches.length+" 個 cache、"+
+      cache.entryCount+" 個條目；依 content-length 可估算合計 "+cleanupBytesText(cache.knownBytes)+
+      "；"+cache.unknownEntries+" 個條目無 content-length，大小未知");
+    if(cache.error) lines.push("Cache Storage 無法枚舉/失敗："+cache.error);
+    var shownCacheEntries=0;
+    cache.caches.forEach(function(c){
+      lines.push("- Cache "+c.name+"："+c.entries.length+" 個條目，可估算 "+cleanupBytesText(c.knownBytes)+
+        "，未知大小 "+c.unknownEntries+" 個");
+      c.entries.forEach(function(e){
+        if(shownCacheEntries>=100) return;
+        shownCacheEntries++;
+        lines.push("  - "+e.url+"："+(e.bytes===null?"大小未知（無 content-length）":cleanupBytesText(e.bytes)));
+      });
+    });
+    if(cache.entryCount>shownCacheEntries)
+      lines.push("- 其餘 "+(cache.entryCount-shownCacheEntries)+" 個 Cache 條目未逐一列出，可估算合計已計入總量");
+
+    var idb=await diagnoseIndexedDbStorage();
+    lines.push("");
+    lines.push("IndexedDB："+(idb.available?"可用":"不可用")+"；"+
+      (idb.enumerated?("已枚舉 "+idb.databases.length+" 個數據庫"):"未能枚舉"));
+    if(idb.error) lines.push("IndexedDB 無法枚舉/失敗："+idb.error);
+    idb.databases.forEach(function(d){
+      lines.push("- IndexedDB "+d.name+"：version "+(d.version==null?"unknown":d.version)+"；大小無標準 API，無法枚舉 bytes");
+    });
+
+    var local=diagnoseWebStorage(window.localStorage,"localStorage");
+    var session=diagnoseWebStorage(window.sessionStorage,"sessionStorage");
+    [local,session].forEach(function(store){
+      lines.push("");
+      lines.push(store.label+"："+(store.available?"可用":"不可用")+"；"+store.keys.length+
+        " 個鍵，鍵名+值 UTF-8 約 "+cleanupBytesText(store.bytes)+"（只列鍵名和值長度，不顯示值）");
+      if(store.error) lines.push(store.label+" 無法枚舉/失敗："+store.error);
+      store.keys.slice(0,200).forEach(function(k){
+        lines.push("- "+k.key+"：值 "+k.valueChars+" 字元，約 "+cleanupBytesText(k.bytes));
+      });
+      if(store.keys.length>200) lines.push("- 其餘 "+(store.keys.length-200)+" 個鍵未逐一列出，合計已計入總量");
+    });
+
+    var sw=await diagnoseServiceWorkers();
+    lines.push("");
+    lines.push("Service Worker API："+(sw.available?"可用":"不可用")+"；註冊 "+
+      (sw.available?sw.registrations.length+" 個":"無法枚舉"));
+    if(sw.error) lines.push("Service Worker 無法枚舉/失敗："+sw.error);
+    sw.registrations.forEach(function(r){
+      lines.push("- SW scope "+r.scope+"；script "+(r.script||"(無)"));
+    });
+
+    var enumerated=opfs.bytes+cache.knownBytes+local.bytes+session.bytes;
+    lines.push("");
+    lines.push("已枚舉可計量合計（OPFS + Cache 已知大小 + local/session）："+cleanupBytesText(enumerated));
+    var diff=storageDiagDifference(estimate&&estimate.usage,enumerated);
+    if(diff===null) lines.push("與 storage estimate 差額：無法計算（estimate 不可用）");
+    else lines.push("storage estimate 未被上述枚舉解釋的差額："+cleanupBytesText(diff)+
+      "（正數代表仍有未枚舉/未知大小存儲；負數代表估算與實際計量口徑不同）");
+    lines.push("無法直接枚舉 bytes 的部分：IndexedDB 內容、無 content-length 的 Cache 條目、HTTP 緩存、Service Worker 註冊本身、同源其他應用數據、瀏覽器內部記帳/預留空間；estimate 也可能延遲更新。");
+    lines.push("判斷方法：先看 OPFS 最大入口/文件和 Cache 最大條目是否接近差額；若兩者都接近0但差額仍大，來源多半在 IndexedDB、HTTP 緩存、同源其他數據或 estimate 記帳，而非頁面能枚舉到的模型文件。");
+
+    els.storageDiagResult.textContent="";
+    var head=document.createElement("b");
+    head.textContent="存儲來源診斷（只讀）";
+    els.storageDiagResult.appendChild(head);
+    els.storageDiagResult.appendChild(document.createTextNode(lines.join("\n")));
+    state.storageDiagBusy=false;
+    els.storageDiagBtn.disabled=false;
+    els.storageDiagBtn.textContent="存儲來源診斷（只讀）";
+  }
+  els.storageDiagBtn.addEventListener("click",runStorageDiagnostic);
 
   /* ---------- download standalone html ---------- */
   els.downloadHtml.addEventListener("click", function(){
