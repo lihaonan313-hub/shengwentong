@@ -208,6 +208,14 @@
   .cleanup-btn{border-color:rgba(255,59,48,.45);color:var(--red)}
   .cleanup-result{margin-top:12px;padding:12px 14px;border-radius:16px;background:rgba(255,59,48,.07);border:1px solid rgba(255,59,48,.28);color:var(--ink-2);font:12.5px/1.7 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere}
   .cleanup-result b{display:block;color:var(--ink);font-size:13.5px;margin-bottom:4px}
+  .cleanup-confirm-backdrop{position:fixed;inset:0;z-index:10001;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(10,20,40,.48);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+  .cleanup-confirm-backdrop[hidden]{display:none}
+  .cleanup-confirm-card{width:100%;max-width:440px;max-height:calc(100dvh - 40px);overflow:auto;padding:22px;border-radius:24px;color:var(--ink);background:linear-gradient(150deg,var(--glass-strong),var(--glass) 55%,var(--glass-soft));border:1px solid var(--glass-line);box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.6)}
+  .cleanup-confirm-card h3{margin:0 0 10px;font-size:20px;line-height:1.35}
+  .cleanup-confirm-card p{margin:10px 0;color:var(--ink-2);font-size:14.5px;line-height:1.65}
+  .cleanup-confirm-card ul{margin:10px 0;padding-left:22px;color:var(--ink-2);font-size:14.5px;line-height:1.75}
+  .cleanup-confirm-actions{display:flex;gap:10px;margin-top:20px}
+  .cleanup-confirm-actions .btn{flex:1 1 0}
   .ai-settings{margin-top:16px;padding:14px 16px;border-radius:18px;background:var(--field);border:1px solid var(--glass-line)}
   .ai-settings summary{cursor:pointer;font-weight:720}
   .ai-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
@@ -450,6 +458,24 @@
 </div>
 
 <div class="toast glass" id="toast" role="status"></div>
+<div class="cleanup-confirm-backdrop" id="cleanupConfirm" hidden>
+  <div class="cleanup-confirm-card" role="dialog" aria-modal="true" aria-labelledby="cleanupConfirmTitle" aria-describedby="cleanupConfirmDesc">
+    <h3 id="cleanupConfirmTitle">確定清理本地模型和測試數據？</h3>
+    <p id="cleanupConfirmDesc">會刪除以下本機數據：</p>
+    <ul>
+      <li>本地模型緩存</li>
+      <li>文字稿和大綱</li>
+      <li>診斷記錄</li>
+      <li>AI 設定（包括已記住的 Key）</li>
+      <li>聲文通頁面緩存</li>
+    </ul>
+    <p>下次使用需重新下載模型。取消不會刪除任何數據。</p>
+    <div class="cleanup-confirm-actions">
+      <button class="btn" id="cleanupCancelBtn" type="button">取消</button>
+      <button class="btn danger-armed" id="cleanupConfirmBtn" type="button">確認刪除</button>
+    </div>
+  </div>
+</div>
 <audio id="audio" preload="metadata"></audio>
 
 <script>
@@ -476,6 +502,7 @@
     summaryProgress:$("summaryProgress"), summaryProgressText:$("summaryProgressText"), summaryProgressBar:$("summaryProgressBar"), outlineDiagnostics:$("outlineDiagnostics"),
     aiOutlineBtn:$("aiOutlineBtn"), copyOutlineBtn:$("copyOutlineBtn"), mdOutlineBtn:$("mdOutlineBtn"),
     cleanupBtn:$("cleanupBtn"), cleanupResult:$("cleanupResult"),
+    cleanupConfirm:$("cleanupConfirm"), cleanupCancelBtn:$("cleanupCancelBtn"), cleanupConfirmBtn:$("cleanupConfirmBtn"),
     outlineResult:$("outlineResult"), aiEndpoint:$("aiEndpoint"), aiModel:$("aiModel"), aiKey:$("aiKey"), aiRemember:$("aiRemember")
   };
 
@@ -2202,14 +2229,27 @@
     els.outlineDiagnostics.appendChild(document.createTextNode("已清理本地模型和測試數據。再次點「智能大綱」會重新下載模型。"));
     renderSegments();
   }
-  els.cleanupBtn.addEventListener("click",async function(){
+  function cleanupBlocked(){
+    return state.cleanupBusy||state.recording||state.uploadTranscribing||state.whisperBusy||state.outlineBusy;
+  }
+  function openCleanupConfirm(){
     if(state.cleanupBusy) return;
-    if(state.recording||state.uploadTranscribing||state.whisperBusy||state.outlineBusy){
+    if(cleanupBlocked()){
       toast("正在錄音、轉寫或生成，先停止或等完成再清理");
       return;
     }
-    var ok=window.confirm("確定清理本地模型和測試數據？\n\n會刪除：本地模型緩存、文字稿和大綱、診斷記錄、AI 設定（包括已記住的 Key）、聲文通頁面緩存。\n下次使用需重新下載模型。\n\n取消不會刪除任何數據。");
-    if(!ok) return;
+    els.cleanupConfirm.hidden=false;
+    els.cleanupCancelBtn.focus();
+  }
+  function closeCleanupConfirm(){
+    els.cleanupConfirm.hidden=true;
+  }
+  async function performCleanup(){
+    if(state.cleanupBusy) return;
+    if(cleanupBlocked()){
+      toast("正在錄音、轉寫或生成，先停止或等完成再清理");
+      return;
+    }
     state.cleanupBusy=true;
     els.cleanupBtn.disabled=true;
     els.cleanupBtn.textContent="清理中…";
@@ -2263,6 +2303,18 @@
     state.cleanupBusy=false;
     els.cleanupBtn.disabled=false;
     els.cleanupBtn.textContent="清理本地模型和測試數據";
+  }
+  els.cleanupBtn.addEventListener("click",openCleanupConfirm);
+  els.cleanupCancelBtn.addEventListener("click",closeCleanupConfirm);
+  els.cleanupConfirmBtn.addEventListener("click",function(){
+    closeCleanupConfirm();
+    performCleanup();
+  });
+  els.cleanupConfirm.addEventListener("click",function(event){
+    if(event.target===els.cleanupConfirm) closeCleanupConfirm();
+  });
+  document.addEventListener("keydown",function(event){
+    if(event.key==="Escape"&&!els.cleanupConfirm.hidden) closeCleanupConfirm();
   });
 
   /* ---------- download standalone html ---------- */
